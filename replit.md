@@ -1,29 +1,66 @@
-# Project Architecture Guide
+# Digital Examination Platform - Project Guide
 
 ## Overview
 
-*This section would contain a high-level description of the project once repository contents are analyzed.*
+A comprehensive AI-powered digital examination platform for Indian universities that manages the complete lifecycle of student assessments from internal evaluations to external examinations. The platform includes role-based dashboards, automation, integration with national ID verification platforms (APAAR and DigiLocker), and aligns with India's Digital University Vision.
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+AI Models: Use Medgemma for healthcare information, OpenAI GPT-4o mini for other tasks.
 
 ## System Architecture
 
-*This section would describe the overall system architecture including frontend, backend, and data layers once the codebase is reviewed.*
+**Full-Stack TypeScript Application:**
+- **Frontend**: React 19 with Vite, TailwindCSS for styling, Wouter for routing
+- **Backend**: Express.js server with TypeScript
+- **Database**: PostgreSQL with Drizzle ORM
+- **Development**: Concurrent development setup with hot reloading
+
+**Current Status**: Basic project structure established, servers configured to run on ports 3000 (frontend) and 5000 (backend).
 
 ## Key Components
 
-*This section would list and describe the main components of the system once the repository structure is analyzed.*
+1. **Database Schema** (`shared/schema.ts`): Complete examination management schema with AI integration
+   - Users, Students, Subjects, Examinations, Question Papers
+   - AI Analytics, Proctoring Sessions, Notifications
+   - National ID integration (APAAR, DigiLocker)
+
+2. **Backend Services** (`server/`):
+   - Database storage with both memory and PostgreSQL implementations
+   - Authentication and authorization
+   - API routes for examination management
+
+3. **Frontend Application** (`client/`):
+   - React-based user interface
+   - Role-based dashboards
+   - Responsive design with dark mode support
 
 ## Data Flow
 
-*This section would explain how data moves through the system once the application logic is reviewed.*
+Database → Backend API → Frontend Components → User Interface
+- PostgreSQL stores all examination data
+- Express.js provides RESTful API endpoints
+- React components consume API data
+- Real-time updates for examination sessions
 
 ## External Dependencies
 
-*This section would list third-party services, libraries, and integrations once the package files and configuration are examined.*
+**Core Stack:**
+- React 19, TypeScript, Express.js
+- PostgreSQL, Drizzle ORM, TailwindCSS
+- Vite, Concurrently for development
+
+**Future Integrations:**
+- APAAR and DigiLocker APIs for national ID verification
+- AI services for proctoring and evaluation
+- WebRTC for real-time proctoring
 
 ## Deployment Strategy
 
-*This section would describe how the application is deployed and configured once the deployment files are analyzed.*
+**Development**: 
+- Frontend: `npx vite` on port 3000
+- Backend: `npx tsx index.ts` on port 5000
+- Database: PostgreSQL with environment variables
+
+**Production**: Ready for Replit deployment with proper environment configuration.

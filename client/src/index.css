@@ -3,152 +3,259 @@
 @tailwind utilities;
 
 :root {
-  --background: 0 0% 100%;
-  --foreground: 240 10% 3.9%;
-  --card: 0 0% 100%;
-  --card-foreground: 240 10% 3.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 240 10% 3.9%;
-  --primary: 220 90% 56%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 210 40% 96%;
-  --secondary-foreground: 240 5.9% 10%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 240 3.8% 46.1%;
-  --accent: 210 40% 96%;
-  --accent-foreground: 240 5.9% 10%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 220 90% 56%;
+  /* Light theme colors */
+  --color-primary: hsl(219, 100%, 56%);
+  --color-primary-foreground: hsl(0, 0%, 100%);
+  --color-secondary: hsl(210, 40%, 96%);
+  --color-secondary-foreground: hsl(222, 47%, 11%);
+  --color-background: hsl(0, 0%, 100%);
+  --color-foreground: hsl(222, 47%, 11%);
+  --color-card: hsl(0, 0%, 100%);
+  --color-card-foreground: hsl(222, 47%, 11%);
+  --color-popover: hsl(0, 0%, 100%);
+  --color-popover-foreground: hsl(222, 47%, 11%);
+  --color-muted: hsl(210, 40%, 96%);
+  --color-muted-foreground: hsl(215, 16%, 47%);
+  --color-accent: hsl(210, 40%, 96%);
+  --color-accent-foreground: hsl(222, 47%, 11%);
+  --color-destructive: hsl(0, 100%, 50%);
+  --color-destructive-foreground: hsl(210, 40%, 98%);
+  --color-border: hsl(214, 32%, 91%);
+  --color-input: hsl(214, 32%, 91%);
+  --color-ring: hsl(219, 100%, 56%);
   --radius: 0.5rem;
 }
 
 .dark {
-  --background: 240 10% 3.9%;
-  --foreground: 210 40% 98%;
-  --card: 240 10% 3.9%;
-  --card-foreground: 210 40% 98%;
-  --popover: 240 10% 3.9%;
-  --popover-foreground: 210 40% 98%;
-  --primary: 220 90% 56%;
-  --primary-foreground: 210 40% 98%;
-  --secondary: 240 3.7% 15.9%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 240 3.7% 15.9%;
-  --muted-foreground: 240 5% 64.9%;
-  --accent: 240 3.7% 15.9%;
-  --accent-foreground: 210 40% 98%;
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 240 3.7% 15.9%;
-  --input: 240 3.7% 15.9%;
-  --ring: 220 90% 56%;
+  /* Dark theme colors */
+  --color-primary: hsl(217, 91%, 60%);
+  --color-primary-foreground: hsl(222, 47%, 1%);
+  --color-secondary: hsl(222, 47%, 11%);
+  --color-secondary-foreground: hsl(210, 40%, 98%);
+  --color-background: hsl(224, 71%, 4%);
+  --color-foreground: hsl(213, 31%, 91%);
+  --color-card: hsl(224, 71%, 4%);
+  --color-card-foreground: hsl(213, 31%, 91%);
+  --color-popover: hsl(224, 71%, 4%);
+  --color-popover-foreground: hsl(213, 31%, 91%);
+  --color-muted: hsl(223, 47%, 11%);
+  --color-muted-foreground: hsl(215, 16%, 57%);
+  --color-accent: hsl(216, 34%, 17%);
+  --color-accent-foreground: hsl(210, 40%, 98%);
+  --color-destructive: hsl(0, 63%, 31%);
+  --color-destructive-foreground: hsl(210, 40%, 98%);
+  --color-border: hsl(216, 34%, 17%);
+  --color-input: hsl(216, 34%, 17%);
+  --color-ring: hsl(216, 34%, 17%);
 }
 
-* {
-  border-color: hsl(var(--border));
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
 }
 
-body {
-  background-color: hsl(var(--background));
-  color: hsl(var(--foreground));
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+  }
+  
+  .btn-primary {
+    @apply bg-primary text-primary-foreground hover:bg-primary/90;
+  }
+  
+  .btn-secondary {
+    @apply bg-secondary text-secondary-foreground hover:bg-secondary/80;
+  }
+  
+  .card {
+    @apply rounded-lg border bg-card text-card-foreground shadow-sm;
+  }
+  
+  .input {
+    @apply flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
 }
 
-/* Custom scrollbar for webkit browsers */
+/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: hsl(var(--muted));
+  @apply bg-gray-100 dark:bg-gray-800;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
-  border-radius: 4px;
+  @apply bg-gray-300 dark:bg-gray-600 rounded;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground));
+  @apply bg-gray-400 dark:bg-gray-500;
 }
 
-/* Custom animations */
+/* Animation utilities */
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-.animate-fade-in {
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.animate-fadeIn {
   animation: fadeIn 0.3s ease-out;
 }
 
-/* Focus styles */
-.focus-visible:focus {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
+.animate-slideUp {
+  animation: slideUp 0.3s ease-out;
+}
+
+/* Exam interface specific styles */
+.exam-timer {
+  @apply text-2xl font-mono font-bold;
+}
+
+.question-card {
+  @apply bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6 border border-gray-200 dark:border-gray-700;
+}
+
+.option-card {
+  @apply border border-gray-200 dark:border-gray-600 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer;
+}
+
+.option-card:hover {
+  @apply border-blue-300 dark:border-blue-600;
+}
+
+.proctoring-indicator {
+  @apply flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-medium;
+}
+
+.proctoring-active {
+  @apply bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-200;
+}
+
+.proctoring-warning {
+  @apply bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-200;
+}
+
+.proctoring-error {
+  @apply bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-200;
+}
+
+/* Result analysis styles */
+.performance-bar {
+  @apply w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2;
+}
+
+.performance-fill {
+  @apply h-2 rounded-full transition-all duration-300;
+}
+
+.grade-excellent {
+  @apply text-green-600 dark:text-green-400;
+}
+
+.grade-good {
+  @apply text-blue-600 dark:text-blue-400;
+}
+
+.grade-average {
+  @apply text-yellow-600 dark:text-yellow-400;
+}
+
+.grade-poor {
+  @apply text-red-600 dark:text-red-400;
+}
+
+/* Dashboard stats */
+.stat-card {
+  @apply bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border-l-4 transition-transform hover:scale-105;
+}
+
+.stat-icon {
+  @apply p-3 rounded-full;
+}
+
+/* Navigation styles */
+.nav-link {
+  @apply flex items-center px-4 py-3 mb-2 rounded-lg transition-all duration-200;
+}
+
+.nav-link-active {
+  @apply bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg;
+}
+
+.nav-link-inactive {
+  @apply text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700;
+}
+
+/* Form styles */
+.form-group {
+  @apply space-y-2;
+}
+
+.form-label {
+  @apply block text-sm font-medium text-gray-700 dark:text-gray-300;
+}
+
+.form-input {
+  @apply w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400;
+}
+
+.form-error {
+  @apply text-sm text-red-600 dark:text-red-400;
 }
 
 /* Button styles */
-.btn {
-  @apply inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+.btn-gradient {
+  @apply bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2;
 }
 
-.btn-primary {
-  @apply bg-primary text-primary-foreground hover:bg-primary/90;
+.btn-outline {
+  @apply border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 py-2 px-4 rounded-lg transition-colors;
 }
 
-.btn-secondary {
-  @apply bg-secondary text-secondary-foreground hover:bg-secondary/80;
+/* Utility classes for the examination platform */
+.bg-gradient-primary {
+  @apply bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-gray-900 dark:via-gray-800 dark:to-blue-900;
 }
 
-.btn-destructive {
-  @apply bg-destructive text-destructive-foreground hover:bg-destructive/90;
-}
-
-/* Input styles */
-.input {
-  @apply flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
-}
-
-/* Card styles */
-.card {
-  @apply rounded-lg border bg-card text-card-foreground shadow-sm;
-}
-
-.card-header {
-  @apply flex flex-col space-y-1.5 p-6;
-}
-
-.card-content {
-  @apply p-6 pt-0;
-}
-
-.card-footer {
-  @apply flex items-center p-6 pt-0;
-}
-
-/* Utility classes */
 .text-gradient {
-  @apply bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent;
+  @apply bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent;
 }
 
-.glass {
-  @apply bg-white/10 backdrop-blur-sm border-white/20;
+.shadow-custom {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
 }
 
-.dark .glass {
-  @apply bg-gray-900/10 backdrop-blur-sm border-gray-700/20;
+.border-gradient {
+  border-image: linear-gradient(45deg, #3b82f6, #6366f1) 1;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .nav-sidebar {
+    @apply transform -translate-x-full transition-transform duration-300;
+  }
+  
+  .nav-sidebar.open {
+    @apply translate-x-0;
+  }
+  
+  .main-content {
+    @apply ml-0 p-4;
+  }
+  
+  .stat-card {
+    @apply p-4;
+  }
 }

@@ -1,155 +1,103 @@
-import React from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { Router, Route, Switch } from 'wouter';
+import React, { useState } from 'react';
+import { Route, Switch } from 'wouter';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from './components/ThemeProvider';
-import { AuthProvider } from './components/AuthProvider';
-import { ToastProvider } from './components/ui/toaster';
-import { queryClient } from './lib/queryClient';
-import { useAuth } from './lib/auth';
+import { Dashboard } from './pages/Dashboard';
+import { Login } from './pages/Login';
+import { ExamCenter } from './pages/ExamCenter';
+import { Results } from './pages/Results';
+import { Navigation } from './components/Navigation';
+import './index.css';
 
-// Import pages
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import Dashboard from './pages/Dashboard';
-import StudentDashboard from './pages/StudentDashboard';
-import DeanDashboard from './pages/DeanDashboard';
-import CoEDashboard from './pages/CoEDashboard';
-import EvaluatorDashboard from './pages/EvaluatorDashboard';
-import AdminPage from './pages/AdminPage';
-import ExaminationPage from './pages/ExaminationPage';
-import ResultsPage from './pages/ResultsPage';
-import ProfilePage from './pages/ProfilePage';
+// Create query client
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
-// Protected Route Component
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuth();
-  
-  if (!isAuthenticated) {
-    return <LoginPage />;
+// Auth store using React context
+const AuthContext = React.createContext<{
+  isAuthenticated: boolean;
+  user: any;
+  login: (credentials: any) => void;
+  logout: () => void;
+}>({
+  isAuthenticated: false,
+  user: null,
+  login: () => {},
+  logout: () => {}
+});
+
+export const useAuth = () => {
+  const context = React.useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within AuthProvider');
   }
-  
-  return <>{children}</>;
-}
+  return context;
+};
 
-// Role-based Route Component
-function RoleBasedRoute({ children, allowedRoles }: { children: React.ReactNode; allowedRoles: string[] }) {
-  const { user } = useAuth();
+function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState(null);
   
-  if (!user || !allowedRoles.includes(user.role)) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Access Denied</h1>
-          <p className="text-gray-600 dark:text-gray-400">You don't have permission to access this page.</p>
-        </div>
-      </div>
-    );
-  }
+  const login = (credentials: any) => {
+    // Mock login for now
+    setUser({
+      id: 1,
+      username: credentials.username,
+      role: 'student',
+      fullName: 'Sample User'
+    });
+    setIsAuthenticated(true);
+  };
   
-  return <>{children}</>;
+  const logout = () => {
+    setUser(null);
+    setIsAuthenticated(false);
+  };
+  
+  return (
+    <AuthContext.Provider value={{ isAuthenticated, user, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <ToastProvider>
-          <AuthProvider>
-            <Router>
-              <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-                <Switch>
-                  {/* Public routes */}
-                  <Route path="/login" component={LoginPage} />
-                  <Route path="/register" component={RegisterPage} />
-                  
-                  {/* Protected routes */}
-                  <Route path="/dashboard">
-                    <ProtectedRoute>
-                      <Dashboard />
-                    </ProtectedRoute>
-                  </Route>
-                  
-                  {/* Role-specific dashboards */}
-                  <Route path="/student">
-                    <ProtectedRoute>
-                      <RoleBasedRoute allowedRoles={['student']}>
-                        <StudentDashboard />
-                      </RoleBasedRoute>
-                    </ProtectedRoute>
-                  </Route>
-                  
-                  <Route path="/dean">
-                    <ProtectedRoute>
-                      <RoleBasedRoute allowedRoles={['dean']}>
-                        <DeanDashboard />
-                      </RoleBasedRoute>
-                    </ProtectedRoute>
-                  </Route>
-                  
-                  <Route path="/coe">
-                    <ProtectedRoute>
-                      <RoleBasedRoute allowedRoles={['coe']}>
-                        <CoEDashboard />
-                      </RoleBasedRoute>
-                    </ProtectedRoute>
-                  </Route>
-                  
-                  <Route path="/evaluator">
-                    <ProtectedRoute>
-                      <RoleBasedRoute allowedRoles={['evaluator']}>
-                        <EvaluatorDashboard />
-                      </RoleBasedRoute>
-                    </ProtectedRoute>
-                  </Route>
-                  
-                  <Route path="/admin">
-                    <ProtectedRoute>
-                      <RoleBasedRoute allowedRoles={['admin']}>
-                        <AdminPage />
-                      </RoleBasedRoute>
-                    </ProtectedRoute>
-                  </Route>
-                  
-                  {/* Other protected routes */}
-                  <Route path="/examination">
-                    <ProtectedRoute>
-                      <ExaminationPage />
-                    </ProtectedRoute>
-                  </Route>
-                  
-                  <Route path="/results">
-                    <ProtectedRoute>
-                      <ResultsPage />
-                    </ProtectedRoute>
-                  </Route>
-                  
-                  <Route path="/profile">
-                    <ProtectedRoute>
-                      <ProfilePage />
-                    </ProtectedRoute>
-                  </Route>
-                  
-                  {/* Default redirect to login */}
-                  <Route path="/">
-                    <LoginPage />
-                  </Route>
-                  
-                  {/* 404 fallback */}
-                  <Route>
-                    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-                      <div className="text-center">
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Page Not Found</h1>
-                        <p className="text-gray-600 dark:text-gray-400">The page you're looking for doesn't exist.</p>
-                      </div>
-                    </div>
-                  </Route>
-                </Switch>
-              </div>
-            </Router>
-          </AuthProvider>
-        </ToastProvider>
-      </ThemeProvider>
+      <AuthProvider>
+        <ThemeProvider>
+          <AppContent />
+        </ThemeProvider>
+      </AuthProvider>
     </QueryClientProvider>
+  );
+}
+
+function AppContent() {
+  const { isAuthenticated } = useAuth();
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-gray-900 dark:via-gray-800 dark:to-blue-900">
+      {isAuthenticated && <Navigation />}
+      
+      <main className={isAuthenticated ? "ml-64 p-8" : "p-0"}>
+        <Switch>
+          <Route path="/login" component={Login} />
+          <Route path="/dashboard" component={Dashboard} />
+          <Route path="/exam-center" component={ExamCenter} />
+          <Route path="/results" component={Results} />
+          <Route path="/">
+            {isAuthenticated ? <Dashboard /> : <Login />}
+          </Route>
+        </Switch>
+      </main>
+    </div>
   );
 }
 
