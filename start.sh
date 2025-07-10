@@ -1,29 +1,14 @@
 #!/bin/bash
 
-echo "🚀 Starting Digital Examination Platform..."
+echo "Starting Digital Examination Platform..."
 
 # Kill any existing processes
-pkill -f tsx
-pkill -f vite
+pkill -f "node production-server.js" 2>/dev/null || true
+pkill -f "node simple-server.js" 2>/dev/null || true
 
-# Start backend in background
-echo "Starting backend server..."
-cd server && tsx working-backend.ts &
-BACKEND_PID=$!
+# Wait a moment
+sleep 2
 
-# Wait for backend to start
-sleep 3
-
-# Start frontend in background  
-echo "Starting frontend server..."
-cd /home/runner/workspace/client && npx vite --host 0.0.0.0 --port 3000 &
-FRONTEND_PID=$!
-
-echo "✅ Services started:"
-echo "📊 Backend API: http://localhost:5000"  
-echo "🌐 Frontend App: http://localhost:3000"
-echo "Backend PID: $BACKEND_PID"
-echo "Frontend PID: $FRONTEND_PID"
-
-# Keep script running
-wait
+# Start the production server
+echo "Launching production server..."
+node production-server.js
