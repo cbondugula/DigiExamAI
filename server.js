@@ -75,6 +75,64 @@ app.post('/api/auth/register', (req, res) => {
   });
 });
 
+// Dashboard API
+app.get('/api/dashboard', (req, res) => {
+  const stats = {
+    totalStudents: 1250,
+    activeExams: 8,
+    upcomingExams: 12,
+    completedExams: 45
+  };
+  
+  const recentExams = [
+    { id: 1, name: 'Mathematics Mid-term', date: '2025-07-15', status: 'upcoming', participants: 120 },
+    { id: 2, name: 'Physics Final', date: '2025-07-10', status: 'active', participants: 85 },
+    { id: 3, name: 'Chemistry Quiz', date: '2025-07-08', status: 'completed', participants: 95 }
+  ];
+  
+  const recentResults = [
+    { id: 1, student: 'John Doe', exam: 'Mathematics', score: 95, grade: 'A+' },
+    { id: 2, student: 'Jane Smith', exam: 'Physics', score: 88, grade: 'A' },
+    { id: 3, student: 'Mike Johnson', exam: 'Chemistry', score: 92, grade: 'A' }
+  ];
+  
+  res.json({
+    stats,
+    recentExams,
+    recentResults,
+    notifications: [
+      { id: 1, message: 'New exam scheduled for Mathematics', type: 'info', time: '2 hours ago' },
+      { id: 2, message: 'Physics exam results available', type: 'success', time: '1 day ago' },
+      { id: 3, message: 'System maintenance scheduled', type: 'warning', time: '3 days ago' }
+    ]
+  });
+});
+
+// Additional API endpoints
+app.get('/api/users', (req, res) => {
+  res.json({
+    users: users.map(u => ({ id: u.id, username: u.username, fullName: u.fullName, role: u.role, email: u.email }))
+  });
+});
+
+app.get('/api/exams', (req, res) => {
+  const exams = [
+    { id: 1, name: 'Mathematics Mid-term', subject: 'Mathematics', date: '2025-07-15', duration: 120, status: 'upcoming' },
+    { id: 2, name: 'Physics Final', subject: 'Physics', date: '2025-07-10', duration: 180, status: 'active' },
+    { id: 3, name: 'Chemistry Quiz', subject: 'Chemistry', date: '2025-07-08', duration: 60, status: 'completed' }
+  ];
+  res.json({ exams });
+});
+
+app.get('/api/results', (req, res) => {
+  const results = [
+    { id: 1, studentName: 'John Doe', examName: 'Mathematics Mid-term', score: 95, grade: 'A+', date: '2025-07-01' },
+    { id: 2, studentName: 'Jane Smith', examName: 'Physics Final', score: 88, grade: 'A', date: '2025-07-02' },
+    { id: 3, studentName: 'Mike Johnson', examName: 'Chemistry Quiz', score: 92, grade: 'A', date: '2025-07-03' }
+  ];
+  res.json({ results });
+});
+
 // Serve React build
 const buildPath = path.join(__dirname, 'client', 'dist');
 app.use(express.static(buildPath));

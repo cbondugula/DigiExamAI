@@ -31,7 +31,7 @@ export function Navigation() {
     <>
       {/* Mobile menu button */}
       <button
-        className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-white dark:bg-gray-800 rounded-lg shadow-lg"
+        className="lg:hidden fixed top-4 left-4 z-50 p-3 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200"
         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
       >
         {isMobileMenuOpen ? (
@@ -82,10 +82,12 @@ export function Navigation() {
             
             return (
               <Link key={item.name} href={item.href}>
-                <a className={`nav-link ${
-                  isActive ? 'nav-link-active' : 'nav-link-inactive'
+                <a className={`flex items-center px-4 py-3 text-sm rounded-lg transition-all duration-200 ${
+                  isActive 
+                    ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-r-4 border-blue-500' 
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-blue-600 dark:hover:text-blue-400'
                 }`}>
-                  <Icon className="w-5 h-5 mr-3" />
+                  <Icon className="w-5 h-5 mr-3 flex-shrink-0" />
                   <span className="font-medium">{item.name}</span>
                 </a>
               </Link>
@@ -96,10 +98,10 @@ export function Navigation() {
         {/* Quick Actions */}
         <div className="p-4 border-t border-gray-200 dark:border-gray-700 mt-auto">
           <div className="space-y-2">
-            <button className="w-full flex items-center px-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
-              <Bell className="w-4 h-4 mr-3" />
-              Notifications
-              <span className="ml-auto bg-red-500 text-white text-xs rounded-full px-2 py-1">
+            <button className="w-full flex items-center px-4 py-3 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-all duration-200 hover:text-blue-600 dark:hover:text-blue-400">
+              <Bell className="w-4 h-4 mr-3 flex-shrink-0" />
+              <span className="font-medium">Notifications</span>
+              <span className="ml-auto bg-red-500 text-white text-xs rounded-full px-2 py-1 animate-pulse">
                 3
               </span>
             </button>
@@ -110,9 +112,9 @@ export function Navigation() {
         <div className="p-4 border-t border-gray-200 dark:border-gray-700">
           <button
             onClick={logout}
-            className="w-full flex items-center px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+            className="w-full flex items-center px-4 py-3 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all duration-200 hover:text-red-700 dark:hover:text-red-400 font-medium"
           >
-            <LogOut className="w-4 h-4 mr-3" />
+            <LogOut className="w-4 h-4 mr-3 flex-shrink-0" />
             Sign Out
           </button>
         </div>
