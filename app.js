@@ -137,11 +137,20 @@ app.get('/api/users', (req, res) => {
   res.json(safeUsers);
 });
 
-// Serve static files
+// Serve static files from React build with proper headers
 const staticDir = path.join(__dirname, 'client', 'dist');
-app.use(express.static(staticDir));
+app.use(express.static(staticDir, {
+  maxAge: '1h',
+  etag: false,
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.js')) {
+      res.setHeader('Content-Type', 'application/javascript');
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+}));
 
-// React app catch-all
+// React app catch-all - serve index.html for all non-API routes
 app.get('*', (req, res) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'API endpoint not found' });
@@ -150,27 +159,8 @@ app.get('*', (req, res) => {
   const indexPath = path.join(staticDir, 'index.html');
   res.sendFile(indexPath, (err) => {
     if (err) {
-      res.send(`
-        <html>
-          <head><title>Digital Examination Platform</title></head>
-          <body style="font-family: Arial; padding: 40px; text-align: center;">
-            <h1>🎓 Digital Examination Platform</h1>
-            <p>Server is running with HTTPS support!</p>
-            <p><strong>Protocol:</strong> ${req.get('x-forwarded-proto') || req.protocol}</p>
-            <p><strong>Secure:</strong> ${req.secure ? 'Yes' : 'No'}</p>
-            <hr>
-            <h3>Test the API:</h3>
-            <p><a href="/api/health" target="_blank">Health Check</a></p>
-            <hr>
-            <h3>Test Accounts:</h3>
-            <ul style="display: inline-block; text-align: left;">
-              <li>admin / admin123 (Administrator)</li>
-              <li>student1 / admin123 (Student)</li>
-              <li>faculty1 / admin123 (Faculty)</li>
-            </ul>
-          </body>
-        </html>
-      `);
+      console.error('Error serving React app:', err);
+      res.status(500).json({ error: 'Failed to load application' });
     }
   });
 });
