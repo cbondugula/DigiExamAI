@@ -110,6 +110,7 @@ app.post('/api/auth/register', (req, res) => {
   res.json({
     success: true,
     message: 'Account created successfully',
+    token: `jwt-${Date.now()}-${newUser.username}`,
     user: {
       id: newUser.id,
       username: newUser.username,

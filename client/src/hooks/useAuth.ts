@@ -50,7 +50,7 @@ export const useAuth = create<AuthState>()(
           
           set({ user, token, isLoading: false });
         } catch (error: any) {
-          const errorMessage = error.response?.data?.error || 'Login failed';
+          const errorMessage = error.response?.data?.message || error.message || 'Login failed';
           set({ error: errorMessage, isLoading: false });
           throw error;
         }
@@ -67,7 +67,7 @@ export const useAuth = create<AuthState>()(
           
           set({ user, token, isLoading: false });
         } catch (error: any) {
-          const errorMessage = error.response?.data?.error || 'Registration failed';
+          const errorMessage = error.response?.data?.message || error.message || 'Registration failed';
           set({ error: errorMessage, isLoading: false });
           throw error;
         }
