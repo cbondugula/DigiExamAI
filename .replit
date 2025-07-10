@@ -4,6 +4,10 @@ modules = ["nodejs-20", "postgresql-16"]
 channel = "stable-24_05"
 
 [[ports]]
+localPort = 443
+externalPort = 3002
+
+[[ports]]
 localPort = 3000
 externalPort = 3000
 

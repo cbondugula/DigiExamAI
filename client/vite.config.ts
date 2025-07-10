@@ -13,9 +13,10 @@ export default defineConfig({
   },
   server: {
     port: 3000,
-    host: '0.0.0.0',
+    host: true,
+    strictPort: true,
     hmr: {
-      clientPort: 443
+      port: 443
     },
     proxy: {
       '/api': {
