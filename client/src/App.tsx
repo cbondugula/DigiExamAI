@@ -4,7 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from './components/ThemeProvider';
 import { queryClient } from '@/lib/queryClient';
 import { useAuth, initializeAuth } from '@/hooks/useAuth';
-import { Dashboard } from './pages/DashboardNew';
+import { PremiumDashboard } from './pages/PremiumDashboard';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import { ExamCenter } from './pages/ExamCenter';
@@ -14,7 +14,7 @@ import { Documents } from './pages/Documents';
 import { DeanDashboard } from './pages/DeanDashboard';
 import { CoEDashboard } from './pages/CoEDashboard';
 import { EvaluatorDashboard } from './pages/EvaluatorDashboard';
-import { Navigation } from './components/Navigation';
+import { PremiumNavigation } from './components/PremiumNavigation';
 import './index.css';
 
 // Initialize auth on app start
@@ -35,14 +35,14 @@ function AppContent() {
   const isAuthenticated = !!user && !!token;
 
   return (
-    <div className="min-h-screen exam-gradient-bg">
-      {isAuthenticated && <Navigation />}
+    <div className="min-h-screen medical-gradient-bg">
+      {isAuthenticated && <PremiumNavigation />}
       
-      <main className={isAuthenticated ? "ml-72 p-8" : "p-0"}>
+      <main className={isAuthenticated ? "ml-80 p-8" : "p-0"}>
         <Switch>
           <Route path="/login" component={Login} />
           <Route path="/register" component={Register} />
-          <Route path="/dashboard" component={Dashboard} />
+          <Route path="/dashboard" component={PremiumDashboard} />
           <Route path="/dean-dashboard" component={DeanDashboard} />
           <Route path="/coe-dashboard" component={CoEDashboard} />
           <Route path="/evaluator-dashboard" component={EvaluatorDashboard} />
@@ -51,7 +51,7 @@ function AppContent() {
           <Route path="/settings" component={Settings} />
           <Route path="/documents" component={Documents} />
           <Route path="/">
-            {isAuthenticated ? <Dashboard /> : <Login />}
+            {isAuthenticated ? <PremiumDashboard /> : <Login />}
           </Route>
         </Switch>
       </main>
