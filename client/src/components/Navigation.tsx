@@ -77,7 +77,7 @@ export function Navigation() {
         <nav className="p-4 space-y-2">
           {navigationItems.map((item) => {
             const isActive = location === item.href || 
-              (item.href === '/dashboard' && location === '/');
+              (item.href === '/dashboard' && (location === '/' || location === '/dashboard'));
             const Icon = item.icon;
             
             return (

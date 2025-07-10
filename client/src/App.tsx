@@ -9,6 +9,8 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import { ExamCenter } from './pages/ExamCenter';
 import { Results } from './pages/Results';
+import { Settings } from './pages/Settings';
+import { Documents } from './pages/Documents';
 import { Navigation } from './components/Navigation';
 import './index.css';
 
@@ -40,6 +42,8 @@ function AppContent() {
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/exam-center" component={ExamCenter} />
           <Route path="/results" component={Results} />
+          <Route path="/settings" component={Settings} />
+          <Route path="/documents" component={Documents} />
           <Route path="/">
             {isAuthenticated ? <Dashboard /> : <Login />}
           </Route>
