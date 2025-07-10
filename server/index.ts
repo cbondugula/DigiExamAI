@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { createServer } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
-import { setupRoutes } from './routes-simple';
+import { setupRoutes } from './routes';
 import { setupSampleData } from './sampleData';
 import dotenv from 'dotenv';
 

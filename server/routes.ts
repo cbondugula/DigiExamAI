@@ -1,7 +1,7 @@
 import { Express, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
-import { storage } from './storage';
+import { storage } from './storage-db';
 import { broadcast } from './index';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
@@ -249,19 +249,23 @@ export function setupRoutes(app: Express) {
         const registrations = await storage.getRegistrationsByStudent(Number(studentId));
         res.json(registrations);
       } else {
-        res.json([]);
+        const registrations = await storage.getRegistrationsByExam(1);
+        res.json(registrations);
       }
     } catch (error) {
-      res.status(500).json({ error: 'Failed to fetch exam registrations' });
+      res.status(500).json({ error: 'Failed to fetch registrations' });
     }
   });
 
   // Results routes
   app.get('/api/results', authenticateToken, async (req, res) => {
     try {
-      const { studentId } = req.query;
+      const { studentId, examId } = req.query;
       if (studentId) {
         const results = await storage.getResultsByStudent(Number(studentId));
+        res.json(results);
+      } else if (examId) {
+        const results = await storage.getResultsByExam(Number(examId));
         res.json(results);
       } else {
         res.json([]);
@@ -271,24 +275,91 @@ export function setupRoutes(app: Express) {
     }
   });
 
-  // Users routes
-  app.get('/api/users', authenticateToken, async (req, res) => {
+  // User profile route
+  app.get('/api/user/profile', authenticateToken, async (req, res) => {
     try {
-      const { role } = req.query;
-      const users = await storage.getUsersByRole(role as string || 'all');
-      res.json(users);
+      const user = req.user as any;
+      const userProfile = await storage.getUser(user.id);
+      if (userProfile) {
+        const { passwordHash, ...profile } = userProfile;
+        res.json(profile);
+      } else {
+        res.status(404).json({ error: 'User not found' });
+      }
     } catch (error) {
-      res.status(500).json({ error: 'Failed to fetch users' });
+      res.status(500).json({ error: 'Failed to fetch profile' });
     }
   });
 
   // Question papers routes
   app.get('/api/question-papers', authenticateToken, async (req, res) => {
     try {
-      const questionPapers = await storage.getQuestionPapersByExam(1);
-      res.json(questionPapers);
+      const { examId } = req.query;
+      if (examId) {
+        const questionPapers = await storage.getQuestionPapersByExam(Number(examId));
+        res.json(questionPapers);
+      } else {
+        res.json([]);
+      }
     } catch (error) {
       res.status(500).json({ error: 'Failed to fetch question papers' });
+    }
+  });
+
+  // Hall tickets routes
+  app.get('/api/hall-tickets/:registrationId', authenticateToken, async (req, res) => {
+    try {
+      const { registrationId } = req.params;
+      const hallTicket = await storage.getHallTicketByRegistration(Number(registrationId));
+      if (hallTicket) {
+        res.json(hallTicket);
+      } else {
+        res.status(404).json({ error: 'Hall ticket not found' });
+      }
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch hall ticket' });
+    }
+  });
+
+  // AI Analytics routes
+  app.get('/api/ai-analytics', authenticateToken, async (req, res) => {
+    try {
+      const { entityType, entityId } = req.query;
+      if (entityType && entityId) {
+        const analytics = await storage.getAnalyticsByEntity(String(entityType), Number(entityId));
+        res.json(analytics);
+      } else {
+        res.json([]);
+      }
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch AI analytics' });
+    }
+  });
+
+  // Current user info route
+  app.get('/api/auth/me', authenticateToken, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userProfile = await storage.getUser(user.id);
+      if (userProfile) {
+        const { passwordHash, ...profile } = userProfile;
+        res.json(profile);
+      } else {
+        res.status(404).json({ error: 'User not found' });
+      }
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to fetch user info' });
+    }
+  });
+
+  // Mark notification as read
+  app.put('/api/notifications/:id/read', authenticateToken, async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.markNotificationAsRead(Number(id));
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to mark notification as read' });
     }
   });
 

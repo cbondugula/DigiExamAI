@@ -3,8 +3,6 @@
   "schema": "./shared/schema.ts",
   "out": "./drizzle",
   "dbCredentials": {
-    "url": {
-      "env": "DATABASE_URL"
-    }
+    "url": "postgresql://neondb_owner:npg_iBUaRz0xTS6A@ep-old-firefly-adhpcltj.c-2.us-east-1.aws.neon.tech/neondb?sslmode=require"
   }
 }

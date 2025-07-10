@@ -8,6 +8,7 @@ A comprehensive AI-powered digital examination platform for Indian universities 
 
 Preferred communication style: Simple, everyday language.
 AI Models: Use Medgemma for healthcare information, OpenAI GPT-4o mini for other tasks.
+Backend: JSON endpoints only, no HTML responses.
 
 ## System Architecture
 
@@ -17,7 +18,7 @@ AI Models: Use Medgemma for healthcare information, OpenAI GPT-4o mini for other
 - **Database**: PostgreSQL with Drizzle ORM
 - **Development**: Concurrent development setup with hot reloading
 
-**Current Status**: Basic project structure established, servers configured to run on ports 3000 (frontend) and 5000 (backend).
+**Current Status**: Backend JSON API connected to frontend with authentication system. Server runs on port 5000 with database integration complete.
 
 ## Key Components
 
