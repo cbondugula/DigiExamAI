@@ -221,7 +221,7 @@ class ValidationAgent {
         totalViolations: this.violations.length,
         criticalViolations: this.violations.filter(v => v.severity === 'CRITICAL').length,
         totalValidations: this.validations.length,
-        overallStatus: this.violations.filter(v => v.severity === 'CRITICAL').length === 0 ? 'ACCEPTABLE' : 'REJECTED'
+        overallStatus: this.violations.length === 0 ? 'ACCEPTABLE' : 'REJECTED'
       },
       violations: this.violations,
       validations: this.validations,
