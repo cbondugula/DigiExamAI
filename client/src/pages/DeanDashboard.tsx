@@ -155,8 +155,18 @@ export function DeanDashboard() {
       noDuesStatus: { library: true, hostel: true, fees: true, laboratory: true }
     },
     {
-      id: 4, rollNumber: 'ENG2025004', fullName: 'Vikash Patel', program: 'Engineering', year: 4, semester: 8,
+      id: 4, rollNumber: 'PHARM2025004', fullName: 'Vikash Patel', program: 'Pharmacy', year: 4, semester: 8,
       attendance: 78, feesStatus: 'paid', isEligible: false,
+      noDuesStatus: { library: true, hostel: true, fees: true, laboratory: true }
+    },
+    {
+      id: 5, rollNumber: 'AHS2025005', fullName: 'Meera Gupta', program: 'Allied Health', year: 2, semester: 4,
+      attendance: 88, feesStatus: 'paid', isEligible: true,
+      noDuesStatus: { library: true, hostel: true, fees: true, laboratory: true }
+    },
+    {
+      id: 6, rollNumber: 'MPH2025006', fullName: 'Arjun Reddy', program: 'Public Health', year: 1, semester: 2,
+      attendance: 92, feesStatus: 'paid', isEligible: true,
       noDuesStatus: { library: true, hostel: true, fees: true, laboratory: true }
     }
   ];
@@ -256,10 +266,12 @@ export function DeanDashboard() {
                 className="pl-10 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent exam-transition"
               >
                 <option value="all">All Programs</option>
-                <option value="MBBS">MBBS</option>
-                <option value="BDS">BDS</option>
-                <option value="Nursing">Nursing</option>
-                <option value="Engineering">Engineering</option>
+                <option value="MBBS">MBBS (Medical)</option>
+                <option value="BDS">BDS (Dental)</option>
+                <option value="Nursing">B.Sc Nursing</option>
+                <option value="Pharmacy">B.Pharm/PharmD</option>
+                <option value="Allied Health">Allied Health Sciences</option>
+                <option value="Public Health">MPH (Public Health)</option>
               </select>
             </div>
           </div>

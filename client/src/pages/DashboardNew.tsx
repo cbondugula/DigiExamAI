@@ -122,31 +122,31 @@ export function Dashboard() {
       completedExams: 45
     },
     recentActivity: [
-      { title: 'Anatomy Final Exam', description: 'Started evaluation process', time: '2 hours ago', status: 'success' },
-      { title: 'Student Registration', description: 'New batch enrollment completed', time: '4 hours ago', status: 'info' },
-      { title: 'System Backup', description: 'Daily backup completed successfully', time: '6 hours ago', status: 'success' },
-      { title: 'Maintenance Alert', description: 'Scheduled maintenance tomorrow', time: '1 day ago', status: 'warning' }
+      { title: 'Pharmacology OSCE', description: 'Clinical skills evaluation completed', time: '2 hours ago', status: 'success' },
+      { title: 'MBBS Batch 2025', description: 'New medical student enrollment', time: '4 hours ago', status: 'info' },
+      { title: 'Clinical Rotation', description: 'Hospital placement assignments updated', time: '6 hours ago', status: 'success' },
+      { title: 'Board Exam Prep', description: 'NEET-PG preparation materials ready', time: '1 day ago', status: 'warning' }
     ]
   };
 
   const quickActions = [
     {
-      title: 'Schedule Exam',
-      description: 'Create and schedule new examinations',
+      title: 'Schedule Clinical Exam',
+      description: 'Create OSCE and practical examinations',
       icon: Calendar,
       onClick: () => console.log('Schedule exam'),
       color: 'blue'
     },
     {
-      title: 'Generate Reports',
-      description: 'Create detailed performance reports',
+      title: 'Medical Reports',
+      description: 'Generate clinical performance analytics',
       icon: BarChart3,
       onClick: () => console.log('Generate reports'),
       color: 'green'
     },
     {
-      title: 'Manage Users',
-      description: 'Add and manage system users',
+      title: 'Student Registry',
+      description: 'Manage healthcare student records',
       icon: Users,
       onClick: () => console.log('Manage users'),
       color: 'purple'
