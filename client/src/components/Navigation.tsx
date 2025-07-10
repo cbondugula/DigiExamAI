@@ -12,7 +12,7 @@ import {
   Bell,
   User
 } from 'lucide-react';
-import { useAuth } from '../App';
+import { useAuth } from '@/hooks/useAuth';
 
 const navigationItems = [
   { name: 'Dashboard', href: '/dashboard', icon: Home },
