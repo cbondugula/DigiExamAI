@@ -1,9 +1,9 @@
 import { QueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 
-// Create axios instance with base configuration
+// Create axios instance with base configuration  
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000',
+  baseURL: import.meta.env.VITE_API_URL || '',
   timeout: 10000,
 });
 
@@ -41,12 +41,12 @@ const defaultQueryFn = async ({ queryKey }: { queryKey: string[] }) => {
 
 // API request helper for mutations
 export const apiRequest = async (url: string, options: any = {}) => {
-  const { method = 'GET', data, params } = options;
+  const { method = 'GET', body, params } = options;
   
   const config = {
     method,
     url,
-    data,
+    data: body,
     params,
   };
   
