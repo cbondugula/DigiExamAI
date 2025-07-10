@@ -388,7 +388,7 @@ function DeanDashboard() {
               </div>
               <div className="pt-4 border-t">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Low Attendance (<75%)</span>
+                  <span className="text-sm font-medium">Low Attendance (&lt;75%)</span>
                   <Badge variant="destructive">
                     {stats.attendanceAnalytics.lowAttendance} students
                   </Badge>
