@@ -81,18 +81,7 @@ app.get('*', (req, res) => {
   if (fs.existsSync(indexPath)) {
     res.sendFile(indexPath);
   } else {
-    res.send(`
-      <html>
-        <head><title>Digital Examination Platform</title></head>
-        <body style="font-family: Arial; padding: 50px; text-align: center;">
-          <h1>Digital Examination Platform</h1>
-          <p>Server is running on HTTPS</p>
-          <p>Protocol: ${req.protocol}</p>
-          <p>Secure: ${req.secure}</p>
-          <p><a href="/api/health">Health Check</a></p>
-        </body>
-      </html>
-    `);
+    res.status(500).json({ error: 'React build not found' });
   }
 });
 

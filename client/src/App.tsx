@@ -35,7 +35,7 @@ function AppContent() {
   const isAuthenticated = !!user && !!token;
 
   return (
-    <div className="min-h-screen medical-gradient-bg">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
       {isAuthenticated && <PremiumNavigation />}
       
       <main className={isAuthenticated ? "ml-80 p-8" : "p-0"}>
