@@ -23,14 +23,16 @@ class ValidationAgent {
     this.validations = [];
   }
 
-  // Check if HTML is being served instead of React
+  // Check if HTML is being served instead of React AND check for premium UI
   async checkForHTMLViolations(url) {
     return new Promise((resolve) => {
       https.get(url, (res) => {
         let data = '';
         res.on('data', (chunk) => data += chunk);
         res.on('end', () => {
-          // Check for basic HTML structure that shouldn't exist
+          console.log('🔍 Checking actual served content...');
+          
+          // CRITICAL: Check for basic HTML violations
           const htmlViolations = [
             data.includes('<h1>Digital Examination Platform</h1>'),
             data.includes('<p>Server is running'),
@@ -45,13 +47,57 @@ class ValidationAgent {
               description: 'Server is serving basic HTML instead of React components',
               requirement: 'NO HTML - only React/TypeScript components'
             });
-          } else {
-            this.validations.push({
-              type: 'REACT_COMPONENT_CHECK',
-              status: 'PASSED',
-              description: 'Server appears to be serving React build, not HTML fallback'
+          }
+
+          // CRITICAL: Check for premium UI features in served content
+          const premiumUIChecks = [
+            { name: 'Glass morphism effects', pattern: /backdrop-blur|bg-white\/10/, found: false },
+            { name: 'Gradient backgrounds', pattern: /bg-gradient-to-br.*from-slate-900/, found: false },
+            { name: 'Medical branding', pattern: /MediExam Pro/, found: false },
+            { name: 'Modern animations', pattern: /animate-pulse|hover:scale/, found: false }
+          ];
+
+          premiumUIChecks.forEach(check => {
+            check.found = check.pattern.test(data);
+            if (!check.found) {
+              this.violations.push({
+                type: 'MISSING_PREMIUM_UI',
+                severity: 'HIGH',
+                description: `${check.name} not found in served content`,
+                requirement: 'Premium medical platform design'
+              });
+            }
+          });
+
+          // Check for old basic dashboard links (BAD SIGN)
+          const basicDashboardLinks = [
+            'Dean Dashboard',
+            'CoE Dashboard', 
+            'Evaluator Dashboard',
+            'User Management',
+            'Settings'
+          ];
+          
+          let hasBasicLinks = false;
+          basicDashboardLinks.forEach(link => {
+            if (data.includes(`>${link}</a>`)) {
+              hasBasicLinks = true;
+            }
+          });
+
+          if (hasBasicLinks) {
+            this.violations.push({
+              type: 'BASIC_DASHBOARD_DETECTED',
+              severity: 'CRITICAL',
+              description: 'Served content shows basic text links instead of premium components',
+              requirement: 'Beautiful, world-class interface'
             });
           }
+
+          console.log(`   Content length: ${data.length} characters`);
+          console.log(`   Contains React elements: ${data.includes('id="root"')}`);
+          console.log(`   Contains premium UI classes: ${/backdrop-blur|bg-gradient/.test(data)}`);
+          
           resolve();
         });
       }).on('error', (err) => {
@@ -188,6 +234,12 @@ class ValidationAgent {
     }
     if (this.violations.some(v => v.type === 'MISSING_UI_FEATURE')) {
       report.recommendations.push('STOP: Implement missing premium UI features');
+    }
+    if (this.violations.some(v => v.type === 'BASIC_DASHBOARD_DETECTED')) {
+      report.recommendations.push('STOP: Replace basic text links with premium components');
+    }
+    if (this.violations.some(v => v.type === 'MISSING_PREMIUM_UI')) {
+      report.recommendations.push('STOP: The served content lacks premium design elements');
     }
 
     return report;
