@@ -64,18 +64,17 @@ const mockData = {
 
 function StatCard({ title, value, subtitle, icon: Icon, color }: any) {
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 border-l-4" 
-         style={{ borderLeftColor: color }}>
+    <div className="glass-card premium-card floating-card hover:scale-105 transition-all duration-300">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{title}</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{value}</p>
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">{title}</p>
+          <p className="text-2xl font-bold medical-heading bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent mt-1">{value}</p>
           {subtitle && (
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{subtitle}</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{subtitle}</p>
           )}
         </div>
-        <div className="p-3 rounded-full" style={{ backgroundColor: `${color}20` }}>
-          <Icon className="w-6 h-6" style={{ color }} />
+        <div className="medical-icon p-3 rounded-full">
+          <Icon className="w-6 h-6 text-blue-600" />
         </div>
       </div>
     </div>
@@ -86,7 +85,7 @@ function ExamCard({ exam }: any) {
   const isRegistered = exam.status === 'registered';
   
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-5 border border-gray-200 dark:border-gray-700">
+    <div className="glass-card floating-card hover:scale-102 transition-all duration-300 p-5">
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
@@ -126,7 +125,7 @@ function ResultCard({ result }: any) {
   const percentage = (result.score / result.maxScore) * 100;
   
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-5 border border-gray-200 dark:border-gray-700">
+    <div className="glass-card floating-card hover:scale-102 transition-all duration-300 p-5">
       <div className="flex items-center justify-between">
         <div className="flex-1">
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
@@ -158,16 +157,17 @@ function ResultCard({ result }: any) {
 
 export function Dashboard() {
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-          Student Dashboard
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400 mt-2">
-          Welcome back! Here's your examination overview for {mockData.stats.currentSemester}
-        </p>
-      </div>
+    <div className="medical-gradient-bg min-h-screen">
+      <div className="max-w-7xl mx-auto space-y-8 p-6">
+        {/* Header */}
+        <div className="glass-card p-8">
+          <h1 className="text-4xl font-bold medical-heading bg-gradient-to-r from-blue-600 via-cyan-600 to-teal-600 bg-clip-text text-transparent">
+            MediExam Pro Dashboard
+          </h1>
+          <p className="text-slate-600 dark:text-slate-400 mt-3 text-lg">
+            Welcome back! Here's your examination overview for {mockData.stats.currentSemester}
+          </p>
+        </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -204,12 +204,14 @@ export function Dashboard() {
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Upcoming Exams */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+        <div className="glass-card premium-card p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">
-              Upcoming Exams
+            <h2 className="text-xl font-bold medical-heading bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
+              Upcoming Medical Examinations
             </h2>
-            <Calendar className="w-5 h-5 text-blue-600" />
+            <div className="medical-icon p-2 rounded-full">
+              <Calendar className="w-5 h-5 text-blue-600" />
+            </div>
           </div>
           <div className="space-y-4">
             {mockData.upcomingExams.map((exam) => (
@@ -222,12 +224,14 @@ export function Dashboard() {
         </div>
 
         {/* Recent Results */}
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+        <div className="glass-card premium-card p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">
-              Recent Results
+            <h2 className="text-xl font-bold medical-heading bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+              Clinical Assessment Results
             </h2>
-            <Trophy className="w-5 h-5 text-green-600" />
+            <div className="medical-icon p-2 rounded-full">
+              <Trophy className="w-5 h-5 text-green-600" />
+            </div>
           </div>
           <div className="space-y-4">
             {mockData.recentResults.map((result) => (
@@ -240,11 +244,11 @@ export function Dashboard() {
         </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-6">
-          Quick Actions
-        </h2>
+        {/* Quick Actions */}
+        <div className="glass-card premium-card p-6">
+          <h2 className="text-xl font-bold medical-heading bg-gradient-to-r from-purple-600 to-violet-600 bg-clip-text text-transparent mb-6">
+            Medical Platform Actions
+          </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <button className="p-4 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group">
             <Users className="w-8 h-8 text-gray-400 group-hover:text-blue-500 mx-auto mb-2" />
