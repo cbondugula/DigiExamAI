@@ -1,376 +1,303 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { apiRequest, queryClient } from '@/lib/queryClient';
+import { useQuery } from '@tanstack/react-query';
 import { 
   Users, 
   CheckCircle, 
-  XCircle, 
-  Clock, 
-  FileText, 
+  AlertTriangle, 
+  UserCheck,
+  Calendar,
   TrendingUp,
-  Filter,
+  FileCheck,
+  Clock,
   Search,
+  Filter,
   Download,
-  AlertTriangle,
-  UserCheck
+  Shield,
+  Award,
+  Eye,
+  RefreshCw
 } from 'lucide-react';
 
-interface Student {
-  id: number;
-  rollNumber: string;
-  fullName: string;
-  program: string;
-  year: number;
-  semester: number;
-  attendance: number;
-  feesStatus: string;
-  isEligible: boolean;
-  noDuesStatus: {
-    library: boolean;
-    hostel: boolean;
-    fees: boolean;
-    laboratory: boolean;
-  };
-}
-
-export function DeanDashboard() {
-  const [selectedProgram, setSelectedProgram] = useState('all');
-  const [selectedSemester, setSelectedSemester] = useState('all');
-  const [searchTerm, setSearchTerm] = useState('');
-
-  // Fetch students data
-  const { data: studentsData, isLoading } = useQuery({
-    queryKey: ['/api/dean/students', selectedProgram, selectedSemester],
-    retry: 3,
-  });
-
-  // Approve students mutation
-  const approveStudentsMutation = useMutation({
-    mutationFn: async (studentIds: number[]) => {
-      return apiRequest('/api/dean/approve-students', {
-        method: 'POST',
-        body: { studentIds }
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/dean/students'] });
-    }
-  });
-
-  const students: Student[] = studentsData?.students || [];
-  const stats = studentsData?.stats || {
-    totalStudents: 0,
-    eligibleStudents: 0,
-    pendingApprovals: 0,
-    averageAttendance: 0
+const StudentCard = ({ student, onApprove }: any) => {
+  const getStatusColor = (isEligible: boolean, attendance: number) => {
+    if (isEligible && attendance >= 75) return 'status-active';
+    if (attendance >= 75) return 'status-pending';
+    return 'status-error';
   };
 
-  // Filter students based on criteria
-  const eligibleStudents = students.filter(student => 
-    student.attendance >= 75 && 
-    student.feesStatus === 'paid' &&
-    Object.values(student.noDuesStatus).every(status => status === true)
-  );
-
-  const ineligibleStudents = students.filter(student => 
-    student.attendance < 75 || 
-    student.feesStatus !== 'paid' ||
-    !Object.values(student.noDuesStatus).every(status => status === true)
-  );
-
-  const filteredStudents = students.filter(student => {
-    const matchesSearch = student.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         student.rollNumber.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesProgram = selectedProgram === 'all' || student.program === selectedProgram;
-    const matchesSemester = selectedSemester === 'all' || student.semester.toString() === selectedSemester;
-    
-    return matchesSearch && matchesProgram && matchesSemester;
-  });
-
-  const handleApproveEligible = () => {
-    const eligibleIds = eligibleStudents.map(s => s.id);
-    approveStudentsMutation.mutate(eligibleIds);
-  };
-
-  const getAttendanceColor = (attendance: number) => {
-    if (attendance >= 75) return 'text-green-600';
-    if (attendance >= 65) return 'text-yellow-600';
-    return 'text-red-600';
-  };
-
-  const getFeesStatusBadge = (status: string) => {
-    switch (status) {
-      case 'paid': return <Badge className="badge-success">Paid</Badge>;
-      case 'pending': return <Badge className="badge-warning">Pending</Badge>;
-      case 'overdue': return <Badge className="badge-danger">Overdue</Badge>;
-      default: return <Badge className="badge-info">Unknown</Badge>;
-    }
+  const getStatusText = (isEligible: boolean, attendance: number) => {
+    if (isEligible && attendance >= 75) return 'Approved';
+    if (attendance >= 75) return 'Pending';
+    return 'Ineligible';
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="exam-card-gradient rounded-xl p-6 border border-white/20 floating-card">
+      <div className="flex items-start justify-between">
+        <div className="flex-1">
+          <div className="flex items-center space-x-3 mb-4">
+            <div className="w-12 h-12 exam-primary-gradient rounded-full flex items-center justify-center text-white font-semibold">
+              {student.fullName.charAt(0)}
+            </div>
+            <div>
+              <h3 className="font-semibold text-slate-800 dark:text-slate-100">{student.fullName}</h3>
+              <p className="text-sm text-slate-600 dark:text-slate-400">{student.rollNumber}</p>
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Program</p>
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{student.program}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Year</p>
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">Year {student.year}</p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Attendance</p>
+              <p className={`text-sm font-medium ${student.attendance >= 75 ? 'text-green-600' : 'text-red-600'}`}>
+                {student.attendance}%
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Fees Status</p>
+              <p className={`text-sm font-medium ${student.feesStatus === 'paid' ? 'text-green-600' : 'text-red-600'}`}>
+                {student.feesStatus}
+              </p>
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">No Dues Status</p>
+            <div className="flex space-x-2">
+              {Object.entries(student.noDuesStatus).map(([key, status]) => (
+                <span
+                  key={key}
+                  className={`px-2 py-1 text-xs rounded-full ${
+                    status ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 
+                    'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+                  }`}
+                >
+                  {key}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+        
+        <div className="flex flex-col items-end space-y-3">
+          <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(student.isEligible, student.attendance)}`}>
+            {getStatusText(student.isEligible, student.attendance)}
+          </span>
+          
+          {!student.isEligible && student.attendance >= 75 && student.feesStatus === 'paid' && (
+            <button
+              onClick={() => onApprove(student.id)}
+              className="exam-success-gradient text-white px-4 py-2 rounded-lg text-sm font-medium exam-transition hover:shadow-lg"
+            >
+              Approve
+            </button>
+          )}
+          
+          <button className="text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 exam-transition">
+            <Eye className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const StatCard = ({ title, value, subtitle, icon: Icon, color = 'blue' }: any) => {
+  const colorClasses = {
+    blue: 'from-blue-500 to-indigo-600',
+    green: 'from-emerald-500 to-green-600',
+    orange: 'from-orange-500 to-amber-600',
+    purple: 'from-purple-500 to-violet-600'
+  };
+
+  return (
+    <div className="exam-card-gradient rounded-xl p-6 border border-white/20 floating-card">
+      <div className="flex items-center space-x-4">
+        <div className={`p-3 rounded-xl bg-gradient-to-r ${colorClasses[color]} shadow-lg`}>
+          <Icon className="h-6 w-6 text-white" />
+        </div>
+        <div>
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">{title}</p>
+          <p className="text-2xl font-bold text-slate-800 dark:text-slate-100">{value}</p>
+          {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export function DeanDashboard() {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterProgram, setFilterProgram] = useState('all');
+  
+  // Mock data - replace with real API call
+  const students = [
+    {
+      id: 1, rollNumber: 'MBBS2025001', fullName: 'Aarti Sharma', program: 'MBBS', year: 2, semester: 4,
+      attendance: 85, feesStatus: 'paid', isEligible: true,
+      noDuesStatus: { library: true, hostel: true, fees: true, laboratory: true }
+    },
+    {
+      id: 2, rollNumber: 'BDS2025002', fullName: 'Rohit Kumar', program: 'BDS', year: 3, semester: 6,
+      attendance: 72, feesStatus: 'pending', isEligible: false,
+      noDuesStatus: { library: true, hostel: false, fees: false, laboratory: true }
+    },
+    {
+      id: 3, rollNumber: 'NURS2025003', fullName: 'Priya Singh', program: 'Nursing', year: 1, semester: 2,
+      attendance: 90, feesStatus: 'paid', isEligible: true,
+      noDuesStatus: { library: true, hostel: true, fees: true, laboratory: true }
+    },
+    {
+      id: 4, rollNumber: 'ENG2025004', fullName: 'Vikash Patel', program: 'Engineering', year: 4, semester: 8,
+      attendance: 78, feesStatus: 'paid', isEligible: false,
+      noDuesStatus: { library: true, hostel: true, fees: true, laboratory: true }
+    }
+  ];
+
+  const stats = {
+    totalStudents: students.length,
+    eligibleStudents: students.filter(s => s.attendance >= 75 && s.feesStatus === 'paid').length,
+    pendingApprovals: students.filter(s => !s.isEligible && s.attendance >= 75 && s.feesStatus === 'paid').length,
+    averageAttendance: Math.round(students.reduce((sum, s) => sum + s.attendance, 0) / students.length)
+  };
+
+  const handleApproveStudent = (studentId: number) => {
+    console.log('Approving student:', studentId);
+  };
+
+  const filteredStudents = students.filter(student => 
+    student.fullName.toLowerCase().includes(searchTerm.toLowerCase()) &&
+    (filterProgram === 'all' || student.program === filterProgram)
+  );
+
+  return (
+    <div className="space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+          <h1 className="text-3xl font-bold exam-heading flex items-center">
+            <Shield className="h-8 w-8 mr-3 text-blue-600" />
             Dean Dashboard
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
-            Student Eligibility Management for Internal & External Examinations
+          <p className="text-slate-600 dark:text-slate-400 mt-2">
+            Student eligibility verification and attendance management
           </p>
         </div>
-        <div className="flex space-x-3">
-          <Button 
-            onClick={handleApproveEligible}
-            disabled={eligibleStudents.length === 0 || approveStudentsMutation.isPending}
-            className="btn-primary"
-          >
-            <UserCheck className="w-4 h-4 mr-2" />
-            Approve Eligible ({eligibleStudents.length})
-          </Button>
-          <Button variant="outline" className="btn-secondary">
-            <Download className="w-4 h-4 mr-2" />
+        <div className="flex items-center space-x-4">
+          <button className="exam-primary-gradient text-white px-6 py-3 rounded-xl font-medium exam-transition hover:shadow-lg flex items-center">
+            <Download className="h-4 w-4 mr-2" />
             Export Report
-          </Button>
+          </button>
+          <button className="exam-card-gradient text-slate-700 dark:text-slate-300 px-6 py-3 rounded-xl font-medium exam-transition hover:shadow-lg border border-white/20 flex items-center">
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Refresh
+          </button>
         </div>
       </div>
 
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="card">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Students</p>
-                <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.totalStudents}</p>
-              </div>
-              <Users className="w-8 h-8 text-blue-600" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="card">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Eligible Students</p>
-                <p className="text-2xl font-bold text-green-600">{eligibleStudents.length}</p>
-                <p className="text-xs text-gray-500">≥75% Attendance + No Dues</p>
-              </div>
-              <CheckCircle className="w-8 h-8 text-green-600" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="card">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Ineligible Students</p>
-                <p className="text-2xl font-bold text-red-600">{ineligibleStudents.length}</p>
-                <p className="text-xs text-gray-500">Below Requirements</p>
-              </div>
-              <XCircle className="w-8 h-8 text-red-600" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="card">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Avg Attendance</p>
-                <p className="text-2xl font-bold text-blue-600">{stats.averageAttendance.toFixed(1)}%</p>
-              </div>
-              <TrendingUp className="w-8 h-8 text-blue-600" />
-            </div>
-          </CardContent>
-        </Card>
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <StatCard
+          title="Total Students"
+          value={stats.totalStudents}
+          subtitle="Active enrollments"
+          icon={Users}
+          color="blue"
+        />
+        <StatCard
+          title="Eligible Students"
+          value={stats.eligibleStudents}
+          subtitle="≥75% attendance + paid fees"
+          icon={CheckCircle}
+          color="green"
+        />
+        <StatCard
+          title="Pending Approvals"
+          value={stats.pendingApprovals}
+          subtitle="Awaiting dean approval"
+          icon={Clock}
+          color="orange"
+        />
+        <StatCard
+          title="Average Attendance"
+          value={`${stats.averageAttendance}%`}
+          subtitle="Overall performance"
+          icon={TrendingUp}
+          color="purple"
+        />
       </div>
 
       {/* Filters */}
-      <Card className="card">
-        <CardContent className="p-4">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+      <div className="exam-card-gradient rounded-xl p-6 border border-white/20">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+          <div className="flex items-center space-x-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
                 type="text"
-                placeholder="Search by name or roll number..."
+                placeholder="Search students..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="form-input pl-10"
+                className="pl-10 pr-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent exam-transition"
               />
             </div>
-            <select
-              value={selectedProgram}
-              onChange={(e) => setSelectedProgram(e.target.value)}
-              className="form-input"
-            >
-              <option value="all">All Programs</option>
-              <option value="MBBS">MBBS</option>
-              <option value="BDS">BDS</option>
-              <option value="Nursing">Nursing</option>
-              <option value="Engineering">Engineering</option>
-              <option value="Pharmacy">Pharmacy</option>
-              <option value="Allied Health">Allied Health</option>
-              <option value="Public Health">Public Health</option>
-            </select>
-            <select
-              value={selectedSemester}
-              onChange={(e) => setSelectedSemester(e.target.value)}
-              className="form-input"
-            >
-              <option value="all">All Semesters</option>
-              {[1,2,3,4,5,6,7,8].map(sem => (
-                <option key={sem} value={sem.toString()}>Semester {sem}</option>
-              ))}
-            </select>
+            <div className="relative">
+              <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <select
+                value={filterProgram}
+                onChange={(e) => setFilterProgram(e.target.value)}
+                className="pl-10 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-transparent exam-transition"
+              >
+                <option value="all">All Programs</option>
+                <option value="MBBS">MBBS</option>
+                <option value="BDS">BDS</option>
+                <option value="Nursing">Nursing</option>
+                <option value="Engineering">Engineering</option>
+              </select>
+            </div>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Eligibility Summary */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="card">
-          <CardHeader>
-            <CardTitle className="flex items-center text-green-600">
-              <CheckCircle className="w-5 h-5 mr-2" />
-              Eligible Students ({eligibleStudents.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Alert className="mb-4 border-green-200 bg-green-50">
-              <CheckCircle className="h-4 w-4 text-green-600" />
-              <AlertDescription className="text-green-700">
-                Students meeting all criteria: ≥75% attendance, fees paid, no dues cleared
-              </AlertDescription>
-            </Alert>
-            <div className="space-y-2 max-h-64 overflow-y-auto">
-              {eligibleStudents.slice(0, 10).map(student => (
-                <div key={student.id} className="flex items-center justify-between p-2 bg-green-50 rounded">
-                  <div>
-                    <p className="font-medium text-sm">{student.fullName}</p>
-                    <p className="text-xs text-gray-600">{student.rollNumber} • {student.program}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-medium text-green-600">{student.attendance}%</p>
-                    <p className="text-xs text-gray-500">Attendance</p>
-                  </div>
-                </div>
-              ))}
-              {eligibleStudents.length > 10 && (
-                <p className="text-sm text-gray-500 text-center">
-                  +{eligibleStudents.length - 10} more students
-                </p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="card">
-          <CardHeader>
-            <CardTitle className="flex items-center text-red-600">
-              <AlertTriangle className="w-5 h-5 mr-2" />
-              Ineligible Students ({ineligibleStudents.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Alert className="mb-4 border-red-200 bg-red-50">
-              <AlertTriangle className="h-4 w-4 text-red-600" />
-              <AlertDescription className="text-red-700">
-                Students not meeting eligibility criteria - auto-flagged for review
-              </AlertDescription>
-            </Alert>
-            <div className="space-y-2 max-h-64 overflow-y-auto">
-              {ineligibleStudents.slice(0, 10).map(student => (
-                <div key={student.id} className="flex items-center justify-between p-2 bg-red-50 rounded">
-                  <div>
-                    <p className="font-medium text-sm">{student.fullName}</p>
-                    <p className="text-xs text-gray-600">{student.rollNumber} • {student.program}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className={`text-sm font-medium ${getAttendanceColor(student.attendance)}`}>
-                      {student.attendance}%
-                    </p>
-                    <div className="flex space-x-1">
-                      {getFeesStatusBadge(student.feesStatus)}
-                    </div>
-                  </div>
-                </div>
-              ))}
-              {ineligibleStudents.length > 10 && (
-                <p className="text-sm text-gray-500 text-center">
-                  +{ineligibleStudents.length - 10} more students
-                </p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+          <div className="text-sm text-slate-600 dark:text-slate-400">
+            Showing {filteredStudents.length} of {students.length} students
+          </div>
+        </div>
       </div>
 
-      {/* Detailed Student List */}
-      <Card className="card">
-        <CardHeader>
-          <CardTitle>Student Details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b">
-                  <th className="text-left p-2">Roll Number</th>
-                  <th className="text-left p-2">Name</th>
-                  <th className="text-left p-2">Program</th>
-                  <th className="text-left p-2">Semester</th>
-                  <th className="text-left p-2">Attendance</th>
-                  <th className="text-left p-2">Fees Status</th>
-                  <th className="text-left p-2">No Dues</th>
-                  <th className="text-left p-2">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredStudents.map(student => (
-                  <tr key={student.id} className="border-b hover:bg-gray-50">
-                    <td className="p-2 font-medium">{student.rollNumber}</td>
-                    <td className="p-2">{student.fullName}</td>
-                    <td className="p-2">{student.program}</td>
-                    <td className="p-2">{student.semester}</td>
-                    <td className={`p-2 font-medium ${getAttendanceColor(student.attendance)}`}>
-                      {student.attendance}%
-                    </td>
-                    <td className="p-2">{getFeesStatusBadge(student.feesStatus)}</td>
-                    <td className="p-2">
-                      <div className="flex space-x-1">
-                        {Object.entries(student.noDuesStatus).map(([key, status]) => (
-                          <span
-                            key={key}
-                            className={`w-2 h-2 rounded-full ${status ? 'bg-green-500' : 'bg-red-500'}`}
-                            title={`${key}: ${status ? 'Clear' : 'Pending'}`}
-                          />
-                        ))}
-                      </div>
-                    </td>
-                    <td className="p-2">
-                      {student.attendance >= 75 && 
-                       student.feesStatus === 'paid' && 
-                       Object.values(student.noDuesStatus).every(s => s) ? (
-                        <Badge className="badge-success">Eligible</Badge>
-                      ) : (
-                        <Badge className="badge-danger">Ineligible</Badge>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Students Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {filteredStudents.map(student => (
+          <StudentCard
+            key={student.id}
+            student={student}
+            onApprove={handleApproveStudent}
+          />
+        ))}
+      </div>
+
+      {/* Bulk Actions */}
+      <div className="exam-card-gradient rounded-xl p-6 border border-white/20">
+        <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-100 mb-4 flex items-center">
+          <FileCheck className="h-5 w-5 mr-2 text-blue-500" />
+          Bulk Actions
+        </h3>
+        <div className="flex flex-wrap gap-4">
+          <button className="exam-success-gradient text-white px-4 py-2 rounded-lg font-medium exam-transition hover:shadow-lg">
+            Approve All Eligible
+          </button>
+          <button className="exam-warning-gradient text-white px-4 py-2 rounded-lg font-medium exam-transition hover:shadow-lg">
+            Send Reminders
+          </button>
+          <button className="exam-card-gradient text-slate-700 dark:text-slate-300 px-4 py-2 rounded-lg font-medium exam-transition hover:shadow-lg border border-white/20">
+            Generate Report
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

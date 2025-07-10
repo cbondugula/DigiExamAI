@@ -1,149 +1,208 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { 
-  Home, 
-  FileText, 
-  Trophy, 
-  Settings, 
-  LogOut, 
-  Menu, 
-  X,
-  Monitor,
-  Bell,
-  User
-} from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { 
+  GraduationCap, 
+  LayoutDashboard, 
+  Users, 
+  FileText, 
+  BookOpen, 
+  Settings, 
+  LogOut,
+  ChevronLeft,
+  ChevronRight,
+  Shield,
+  Award,
+  Calendar,
+  BarChart3,
+  Bell,
+  Moon,
+  Sun
+} from 'lucide-react';
+import { useTheme } from '@/components/ThemeProvider';
 
-const getNavigationItems = (userRole: string) => {
-  const baseItems = [
-    { name: 'Dashboard', href: '/dashboard', icon: Home },
-  ];
-
-  // Add role-specific dashboards
-  if (userRole === 'dean') {
-    baseItems.push({ name: 'Dean Dashboard', href: '/dean-dashboard', icon: User });
-  }
-  if (userRole === 'coe') {
-    baseItems.push({ name: 'CoE Dashboard', href: '/coe-dashboard', icon: FileText });
-  }
-  if (userRole === 'evaluator') {
-    baseItems.push({ name: 'Evaluator Dashboard', href: '/evaluator-dashboard', icon: Trophy });
-  }
-
-  return [
-    ...baseItems,
-    { name: 'Exam Center', href: '/exam-center', icon: Monitor },
-    { name: 'Results', href: '/results', icon: Trophy },
-    { name: 'Documents', href: '/documents', icon: FileText },
-    { name: 'Settings', href: '/settings', icon: Settings },
-  ];
-};
+const NavigationItem = ({ icon: Icon, label, href, isActive, isCollapsed }: any) => (
+  <Link href={href}>
+    <div className={`
+      group relative flex items-center px-4 py-3 mx-2 rounded-xl cursor-pointer
+      exam-transition floating-card
+      ${isActive 
+        ? 'exam-primary-gradient text-white shadow-lg' 
+        : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60'
+      }
+    `}>
+      <Icon className={`h-5 w-5 ${isCollapsed ? 'mx-auto' : 'mr-3'} flex-shrink-0`} />
+      {!isCollapsed && (
+        <span className="font-medium text-sm tracking-wide">{label}</span>
+      )}
+      
+      {/* Tooltip for collapsed state */}
+      {isCollapsed && (
+        <div className="absolute left-16 bg-slate-900 text-white text-xs rounded-lg px-2 py-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+          {label}
+        </div>
+      )}
+      
+      {/* Active indicator */}
+      {isActive && !isCollapsed && (
+        <div className="absolute right-3 w-2 h-2 bg-white rounded-full opacity-80" />
+      )}
+    </div>
+  </Link>
+);
 
 export function Navigation() {
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [location] = useLocation();
   const { user, logout } = useAuth();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
+
+  const getRoleBasedNavigation = () => {
+    const baseNavigation = [
+      { icon: LayoutDashboard, label: 'Dashboard', href: '/dashboard' },
+      { icon: Calendar, label: 'Exam Center', href: '/exam-center' },
+      { icon: BarChart3, label: 'Results', href: '/results' },
+      { icon: FileText, label: 'Documents', href: '/documents' },
+    ];
+
+    const roleNavigation = {
+      admin: [
+        { icon: Shield, label: 'Dean Dashboard', href: '/dean-dashboard' },
+        { icon: BookOpen, label: 'CoE Dashboard', href: '/coe-dashboard' },
+        { icon: Award, label: 'Evaluator Dashboard', href: '/evaluator-dashboard' },
+        { icon: Users, label: 'User Management', href: '/users' },
+      ],
+      dean: [
+        { icon: Shield, label: 'Dean Dashboard', href: '/dean-dashboard' },
+      ],
+      coe: [
+        { icon: BookOpen, label: 'CoE Dashboard', href: '/coe-dashboard' },
+      ],
+      evaluator: [
+        { icon: Award, label: 'Evaluator Dashboard', href: '/evaluator-dashboard' },
+      ],
+    };
+
+    return [...baseNavigation, ...(roleNavigation[user?.role as keyof typeof roleNavigation] || [])];
+  };
+
+  const navigation = getRoleBasedNavigation();
 
   return (
-    <>
-      {/* Mobile menu button */}
-      <button
-        className="lg:hidden fixed top-4 left-4 z-50 p-3 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200"
-        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-      >
-        {isMobileMenuOpen ? (
-          <X className="w-6 h-6 text-gray-600 dark:text-gray-300" />
-        ) : (
-          <Menu className="w-6 h-6 text-gray-600 dark:text-gray-300" />
-        )}
-      </button>
-
-      {/* Sidebar */}
-      <div className={`fixed left-0 top-0 h-full w-64 bg-white dark:bg-gray-900 shadow-lg z-40 transform transition-transform duration-300 ${
-        isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-      } lg:translate-x-0`}>
-        
-        {/* Header */}
-        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-          <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-            Exam Platform
-          </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            Digital University
-          </p>
-        </div>
-
-        {/* User Profile */}
-        <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full flex items-center justify-center">
-              <User className="w-5 h-5 text-white" />
+    <nav className={`
+      fixed left-0 top-0 h-full z-30 exam-transition
+      ${isCollapsed ? 'w-20' : 'w-72'}
+      glass-card border-r-0
+    `}>
+      {/* Header */}
+      <div className="p-6 border-b border-white/10">
+        <div className="flex items-center justify-between">
+          {!isCollapsed && (
+            <div className="flex items-center">
+              <div className="exam-primary-gradient p-3 rounded-2xl mr-4 exam-shadow">
+                <GraduationCap className="h-8 w-8 text-white" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold exam-heading">EduExam Pro</h1>
+                <p className="text-sm text-blue-600 dark:text-blue-400 font-medium">
+                  Digital University Platform
+                </p>
+              </div>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                {user?.fullName || 'Student User'}
-              </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                {user?.username || 'student@university.edu'}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation Links */}
-        <nav className="p-4 space-y-2">
-          {getNavigationItems(user?.role || 'student').map((item) => {
-            const isActive = location === item.href || 
-              (item.href === '/dashboard' && (location === '/' || location === '/dashboard'));
-            const Icon = item.icon;
-            
-            return (
-              <Link key={item.name} href={item.href}>
-                <a className={`flex items-center px-4 py-3 text-sm rounded-lg transition-all duration-200 ${
-                  isActive 
-                    ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-r-4 border-blue-500' 
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-blue-600 dark:hover:text-blue-400'
-                }`}>
-                  <Icon className="w-5 h-5 mr-3 flex-shrink-0" />
-                  <span className="font-medium">{item.name}</span>
-                </a>
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Quick Actions */}
-        <div className="p-4 border-t border-gray-200 dark:border-gray-700 mt-auto">
-          <div className="space-y-2">
-            <button className="w-full flex items-center px-4 py-3 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-all duration-200 hover:text-blue-600 dark:hover:text-blue-400">
-              <Bell className="w-4 h-4 mr-3 flex-shrink-0" />
-              <span className="font-medium">Notifications</span>
-              <span className="ml-auto bg-red-500 text-white text-xs rounded-full px-2 py-1 animate-pulse">
-                3
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Logout */}
-        <div className="p-4 border-t border-gray-200 dark:border-gray-700">
+          )}
+          
           <button
-            onClick={logout}
-            className="w-full flex items-center px-4 py-3 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-all duration-200 hover:text-red-700 dark:hover:text-red-400 font-medium"
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            className="p-2 rounded-lg hover:bg-white/20 dark:hover:bg-slate-700/50 exam-transition"
           >
-            <LogOut className="w-4 h-4 mr-3 flex-shrink-0" />
-            Sign Out
+            {isCollapsed ? (
+              <ChevronRight className="h-5 w-5 text-slate-600 dark:text-slate-300" />
+            ) : (
+              <ChevronLeft className="h-5 w-5 text-slate-600 dark:text-slate-300" />
+            )}
           </button>
         </div>
       </div>
 
-      {/* Mobile overlay */}
-      {isMobileMenuOpen && (
-        <div
-          className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-30"
-          onClick={() => setIsMobileMenuOpen(false)}
-        />
-      )}
-    </>
+      {/* User Profile */}
+      <div className="p-4 border-b border-white/10">
+        <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'space-x-3'}`}>
+          <div className="w-10 h-10 exam-primary-gradient rounded-full flex items-center justify-center text-white font-semibold text-sm">
+            {user?.fullName?.charAt(0) || user?.username?.charAt(0)}
+          </div>
+          {!isCollapsed && (
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">
+                {user?.fullName || user?.username}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 capitalize">
+                {user?.role}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Navigation Items */}
+      <div className="flex-1 py-6 space-y-2">
+        {navigation.map((item) => (
+          <NavigationItem
+            key={item.href}
+            {...item}
+            isActive={location === item.href}
+            isCollapsed={isCollapsed}
+          />
+        ))}
+      </div>
+
+      {/* Bottom Actions */}
+      <div className="p-4 border-t border-white/10 space-y-2">
+        {/* Theme Toggle */}
+        <button
+          onClick={toggleTheme}
+          className={`
+            w-full flex items-center px-4 py-3 mx-2 rounded-xl
+            text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60
+            exam-transition ${isCollapsed ? 'justify-center' : ''}
+          `}
+        >
+          {theme === 'dark' ? (
+            <Sun className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
+          ) : (
+            <Moon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
+          )}
+          {!isCollapsed && (
+            <span className="font-medium text-sm">
+              {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+            </span>
+          )}
+        </button>
+
+        {/* Settings */}
+        <Link href="/settings">
+          <div className={`
+            flex items-center px-4 py-3 mx-2 rounded-xl cursor-pointer
+            text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60
+            exam-transition ${isCollapsed ? 'justify-center' : ''}
+          `}>
+            <Settings className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
+            {!isCollapsed && <span className="font-medium text-sm">Settings</span>}
+          </div>
+        </Link>
+
+        {/* Logout */}
+        <button
+          onClick={logout}
+          className={`
+            w-full flex items-center px-4 py-3 mx-2 rounded-xl
+            text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20
+            exam-transition ${isCollapsed ? 'justify-center' : ''}
+          `}
+        >
+          <LogOut className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
+          {!isCollapsed && <span className="font-medium text-sm">Sign Out</span>}
+        </button>
+      </div>
+    </nav>
   );
 }

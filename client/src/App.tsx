@@ -35,10 +35,10 @@ function AppContent() {
   const isAuthenticated = !!user && !!token;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-gray-900 dark:via-gray-800 dark:to-blue-900">
+    <div className="min-h-screen exam-gradient-bg">
       {isAuthenticated && <Navigation />}
       
-      <main className={isAuthenticated ? "ml-64 p-8" : "p-0"}>
+      <main className={isAuthenticated ? "ml-72 p-8" : "p-0"}>
         <Switch>
           <Route path="/login" component={Login} />
           <Route path="/register" component={Register} />
