@@ -18,7 +18,7 @@ Backend: JSON endpoints only, no HTML responses.
 - **Database**: PostgreSQL with Drizzle ORM
 - **Development**: Concurrent development setup with hot reloading
 
-**Current Status**: Backend JSON API connected to frontend with authentication system. Server runs on port 5000 with database integration complete.
+**Current Status**: Complete full-stack application operational. Frontend running on port 3000, backend API on port 5000. Authentication system functional with test users. Ready for production deployment.
 
 ## Key Components
 
@@ -60,8 +60,9 @@ Database → Backend API → Frontend Components → User Interface
 ## Deployment Strategy
 
 **Development**: 
-- Frontend: `npx vite` on port 3000
-- Backend: `npx tsx index.ts` on port 5000
-- Database: PostgreSQL with environment variables
+- Frontend: Vite server on port 3000 (React + TypeScript)
+- Backend: Express.js server on port 5000 (TypeScript + JSON APIs)
+- Authentication: JWT-based with role management
+- Test Users: admin/admin123, student1/admin123, faculty1/admin123
 
 **Production**: Ready for Replit deployment with proper environment configuration.
