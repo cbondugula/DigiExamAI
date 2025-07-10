@@ -18,7 +18,7 @@ Backend: JSON endpoints only, no HTML responses.
 - **Database**: PostgreSQL with Drizzle ORM
 - **Development**: Concurrent development setup with hot reloading
 
-**Current Status**: Complete full-stack application operational. Frontend running on port 3000, backend API on port 5000. Authentication system functional with test users. Ready for production deployment.
+**Current Status**: Complete full-stack application operational. Unified server running on port 3000 serving both React app and API. Authentication system functional with test users. Production-ready deployment achieved.
 
 ## Key Components
 
@@ -60,9 +60,10 @@ Database → Backend API → Frontend Components → User Interface
 ## Deployment Strategy
 
 **Development**: 
-- Frontend: Vite server on port 3000 (React + TypeScript)
-- Backend: Express.js server on port 5000 (TypeScript + JSON APIs)
+- Unified Server: Express.js on port 3000 serving both React app and API
+- Frontend: Built React application with TypeScript and TailwindCSS
+- Backend: Express.js API with TypeScript and JSON endpoints
 - Authentication: JWT-based with role management
 - Test Users: admin/admin123, student1/admin123, faculty1/admin123
 
-**Production**: Ready for Replit deployment with proper environment configuration.
+**Production**: Deployed and operational on Replit. React application successfully built and served with full API integration.
