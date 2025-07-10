@@ -65,10 +65,24 @@ app.post('/api/auth/login', (req, res) => {
   }
 });
 
-// Serve static files from React build
+// Serve static files from React build with cache busting
 const staticPath = path.join(__dirname, 'client', 'dist');
+console.log('Checking static path:', staticPath);
 if (fs.existsSync(staticPath)) {
-  app.use(express.static(staticPath));
+  // Disable all caching
+  app.use(express.static(staticPath, {
+    maxAge: 0,
+    etag: false,
+    lastModified: false,
+    setHeaders: (res) => {
+      res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+    }
+  }));
+  console.log('Static files served with cache disabled');
+} else {
+  console.log('ERROR: Static path does not exist!');
 }
 
 // Catch-all for React Router
@@ -79,9 +93,18 @@ app.get('*', (req, res) => {
   
   const indexPath = path.join(staticPath, 'index.html');
   if (fs.existsSync(indexPath)) {
-    res.sendFile(indexPath);
+    // Read fresh content and disable caching
+    const content = fs.readFileSync(indexPath, 'utf8');
+    res.set({
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0',
+      'Content-Type': 'text/html'
+    });
+    res.send(content);
+    console.log('Served fresh React app, content length:', content.length);
   } else {
-    res.status(500).json({ error: 'React build not found' });
+    res.status(500).json({ error: 'React build not found at: ' + indexPath });
   }
 });
 

@@ -11,6 +11,16 @@ export default defineConfig({
       '@assets': path.resolve(__dirname, '../attached_assets')
     }
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Force new asset names with timestamp to bust cache
+        entryFileNames: `assets/app-${Date.now()}.js`,
+        chunkFileNames: `assets/chunk-${Date.now()}-[hash].js`,
+        assetFileNames: `assets/style-${Date.now()}.[ext]`
+      }
+    }
+  },
   server: {
     port: 3000,
     host: true,
