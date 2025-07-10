@@ -1,5 +1,3 @@
-#!/usr/bin/env node
-
 const { spawn } = require('child_process');
 const path = require('path');
 
@@ -12,27 +10,24 @@ const backend = spawn('tsx', ['working-backend.ts'], {
 });
 
 // Start frontend server  
-const frontend = spawn('npx', ['vite', '--host', '0.0.0.0', '--port', '3000'], {
+const frontend = spawn('npx', ['vite', '--host', '0.0.0.0', '--port', '3000', '--force'], {
   cwd: path.join(__dirname, 'client'),
   stdio: 'inherit'
 });
 
-// Handle process cleanup
-process.on('SIGINT', () => {
-  console.log('\n🛑 Shutting down servers...');
+// Handle cleanup
+process.on('SIGTERM', () => {
   backend.kill();
   frontend.kill();
-  process.exit();
+  process.exit(0);
 });
 
-backend.on('close', (code) => {
-  console.log(`Backend process exited with code ${code}`);
-});
-
-frontend.on('close', (code) => {
-  console.log(`Frontend process exited with code ${code}`);
+process.on('SIGINT', () => {
+  backend.kill();
+  frontend.kill();
+  process.exit(0);
 });
 
 console.log('✅ Both servers starting...');
 console.log('📊 Backend API: http://localhost:5000');
-console.log('🌐 Frontend App: http://localhost:3000');
+console.log('🌐 Frontend React App: http://localhost:3000');
