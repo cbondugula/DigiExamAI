@@ -11,6 +11,9 @@ import { ExamCenter } from './pages/ExamCenter';
 import { Results } from './pages/Results';
 import { Settings } from './pages/Settings';
 import { Documents } from './pages/Documents';
+import { DeanDashboard } from './pages/DeanDashboard';
+import { CoEDashboard } from './pages/CoEDashboard';
+import { EvaluatorDashboard } from './pages/EvaluatorDashboard';
 import { Navigation } from './components/Navigation';
 import './index.css';
 
@@ -40,6 +43,9 @@ function AppContent() {
           <Route path="/login" component={Login} />
           <Route path="/register" component={Register} />
           <Route path="/dashboard" component={Dashboard} />
+          <Route path="/dean-dashboard" component={DeanDashboard} />
+          <Route path="/coe-dashboard" component={CoEDashboard} />
+          <Route path="/evaluator-dashboard" component={EvaluatorDashboard} />
           <Route path="/exam-center" component={ExamCenter} />
           <Route path="/results" component={Results} />
           <Route path="/settings" component={Settings} />

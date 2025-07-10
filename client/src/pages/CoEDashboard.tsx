@@ -1,523 +1,365 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '../lib/auth';
+import React, { useState } from 'react';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { apiRequest, queryClient } from '@/lib/queryClient';
 import { 
-  Calendar, 
   FileText, 
-  Users, 
-  Shield, 
+  Download, 
   CheckCircle, 
-  AlertTriangle,
-  Clock,
-  Brain,
-  BarChart3,
-  TrendingUp,
-  Award,
-  Settings,
+  Clock, 
+  Users, 
   Eye,
-  Download,
+  Lock,
+  Unlock,
+  Calendar,
+  Award,
+  BarChart3,
+  Filter,
   Upload
 } from 'lucide-react';
 
-export default function CoEDashboard() {
-  const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('overview');
+interface QuestionPaper {
+  id: number;
+  examId: number;
+  title: string;
+  variant: 'A' | 'B' | 'C';
+  totalMarks: number;
+  timeLimit: number;
+  isSelected: boolean;
+  isLocked: boolean;
+  createdBy: string;
+  createdAt: string;
+}
 
-  // Fetch CoE dashboard data
-  const { data: dashboardData, isLoading } = useQuery({
-    queryKey: ['/api/dashboard/coe'],
-    enabled: !!user,
-  });
+interface Exam {
+  id: number;
+  title: string;
+  subject: string;
+  program: string;
+  examDate: string;
+  duration: number;
+  totalMarks: number;
+  registeredStudents: number;
+  status: 'scheduled' | 'active' | 'completed';
+  questionPapers: QuestionPaper[];
+}
+
+export function CoEDashboard() {
+  const [selectedExam, setSelectedExam] = useState<number | null>(null);
+  const [filterStatus, setFilterStatus] = useState('all');
 
   // Fetch examinations data
-  const { data: examinations } = useQuery({
-    queryKey: ['/api/examinations'],
-    enabled: !!user,
+  const { data: examsData, isLoading } = useQuery({
+    queryKey: ['/api/coe/examinations', filterStatus],
+    retry: 3,
   });
 
-  // Fetch question papers data
-  const { data: questionPapers } = useQuery({
-    queryKey: ['/api/question-papers'],
-    enabled: !!user,
+  // Select question paper mutation
+  const selectQuestionPaperMutation = useMutation({
+    mutationFn: async ({ examId, questionPaperId }: { examId: number, questionPaperId: number }) => {
+      return apiRequest('/api/coe/select-question-paper', {
+        method: 'POST',
+        body: { examId, questionPaperId }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/coe/examinations'] });
+    }
   });
 
-  // Fetch evaluators data
-  const { data: evaluators } = useQuery({
-    queryKey: ['/api/users', { role: 'evaluator' }],
-    enabled: !!user,
+  // Generate hall tickets mutation
+  const generateHallTicketsMutation = useMutation({
+    mutationFn: async (examId: number) => {
+      return apiRequest('/api/coe/generate-hall-tickets', {
+        method: 'POST',
+        body: { examId }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/coe/examinations'] });
+    }
   });
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading Controller of Examinations Dashboard...</p>
-        </div>
-      </div>
-    );
-  }
+  const exams: Exam[] = examsData?.examinations || [];
+  const stats = examsData?.stats || {
+    totalExams: 0,
+    scheduledExams: 0,
+    activeExams: 0,
+    completedExams: 0,
+    totalStudentsRegistered: 0,
+    hallTicketsGenerated: 0
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'scheduled': return <Badge className="badge-info">Scheduled</Badge>;
+      case 'active': return <Badge className="badge-success">Active</Badge>;
+      case 'completed': return <Badge className="badge-warning">Completed</Badge>;
+      default: return <Badge className="badge-info">Unknown</Badge>;
+    }
+  };
+
+  const handleSelectQuestionPaper = (examId: number, questionPaperId: number) => {
+    selectQuestionPaperMutation.mutate({ examId, questionPaperId });
+  };
+
+  const isExamTomorrow = (examDate: string) => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(0, 0, 0, 0);
+    
+    const exam = new Date(examDate);
+    exam.setHours(0, 0, 0, 0);
+    
+    return exam.getTime() === tomorrow.getTime();
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="space-y-6 p-6">
       {/* Header */}
-      <header className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-4">
-              <div className="bg-purple-100 dark:bg-purple-900 p-2 rounded-lg">
-                <Shield className="text-purple-600 dark:text-purple-400" size={24} />
-              </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+            Controller of Examinations Dashboard
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-2">
+            Question Paper Selection & Hall Ticket Management
+          </p>
+        </div>
+        <div className="flex space-x-3">
+          <Button variant="outline" className="btn-secondary">
+            <Upload className="w-4 h-4 mr-2" />
+            Upload Q.P.
+          </Button>
+          <Button className="btn-primary">
+            <Download className="w-4 h-4 mr-2" />
+            Export Results
+          </Button>
+        </div>
+      </div>
+
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <Card className="card">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-xl font-semibold text-gray-900 dark:text-white">Controller of Examinations</h1>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Examination Management Portal</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Examinations</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.totalExams}</p>
               </div>
+              <FileText className="w-8 h-8 text-blue-600" />
             </div>
-            
-            <div className="flex items-center space-x-3">
-              <div className="text-right">
-                <div className="text-sm font-medium text-gray-900 dark:text-white">{user?.fullName}</div>
-                <div className="text-xs text-gray-600 dark:text-gray-400">Controller of Examinations</div>
+          </CardContent>
+        </Card>
+
+        <Card className="card">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Scheduled Exams</p>
+                <p className="text-2xl font-bold text-blue-600">{stats.scheduledExams}</p>
               </div>
-              <div className="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center">
-                <Shield className="text-white" size={16} />
-              </div>
+              <Calendar className="w-8 h-8 text-blue-600" />
             </div>
+          </CardContent>
+        </Card>
+
+        <Card className="card">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Students Registered</p>
+                <p className="text-2xl font-bold text-green-600">{stats.totalStudentsRegistered}</p>
+              </div>
+              <Users className="w-8 h-8 text-green-600" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="card">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Hall Tickets Generated</p>
+                <p className="text-2xl font-bold text-purple-600">{stats.hallTicketsGenerated}</p>
+              </div>
+              <Award className="w-8 h-8 text-purple-600" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filter */}
+      <Card className="card">
+        <CardContent className="p-4">
+          <div className="flex items-center space-x-4">
+            <Filter className="w-4 h-4 text-gray-500" />
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value)}
+              className="form-input"
+            >
+              <option value="all">All Examinations</option>
+              <option value="scheduled">Scheduled</option>
+              <option value="active">Active</option>
+              <option value="completed">Completed</option>
+            </select>
           </div>
-        </div>
-      </header>
+        </CardContent>
+      </Card>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Navigation Tabs */}
-        <div className="border-b border-gray-200 dark:border-gray-700 mb-8">
-          <nav className="flex space-x-8">
-            {[
-              { id: 'overview', label: 'Overview', icon: TrendingUp },
-              { id: 'examinations', label: 'Examinations', icon: Calendar },
-              { id: 'question-papers', label: 'Question Papers', icon: FileText },
-              { id: 'evaluators', label: 'Evaluators', icon: Users },
-              { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === tab.id
-                    ? 'border-purple-500 text-purple-600 dark:text-purple-400'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
-                }`}
-              >
-                <tab.icon size={16} />
-                <span>{tab.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        {/* Overview Tab */}
-        {activeTab === 'overview' && (
-          <div className="space-y-6">
-            {/* Welcome Section */}
-            <div className="bg-gradient-to-r from-purple-600 to-purple-700 rounded-xl p-6 text-white">
+      {/* Examinations List */}
+      <div className="space-y-6">
+        {exams.map(exam => (
+          <Card key={exam.id} className="card">
+            <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-2xl font-bold mb-2">Welcome, {user?.fullName}</h2>
-                  <p className="text-purple-100 mb-4">
-                    Controller of Examinations | Examination Management Authority
+                  <CardTitle className="text-lg">{exam.title}</CardTitle>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    {exam.subject} • {exam.program} • {new Date(exam.examDate).toLocaleDateString()}
                   </p>
-                  <div className="flex items-center space-x-4">
-                    <div className="flex items-center space-x-2">
-                      <Shield className="text-green-400" size={20} />
-                      <span className="text-sm">Full System Access</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Brain className="text-blue-300" size={20} />
-                      <span className="text-sm">AI-Powered Management</span>
-                    </div>
-                  </div>
                 </div>
-                <div className="text-right">
-                  <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4">
-                    <div className="text-sm text-purple-100">Current Session</div>
-                    <div className="text-lg font-semibold">2023-2024</div>
-                  </div>
+                <div className="flex items-center space-x-3">
+                  {getStatusBadge(exam.status)}
+                  {isExamTomorrow(exam.examDate) && (
+                    <Badge className="badge-warning animate-pulse">Q.P. Selection Due</Badge>
+                  )}
                 </div>
               </div>
-            </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-2xl font-bold text-blue-600">{exam.duration}</p>
+                  <p className="text-sm text-gray-600">Minutes</p>
+                </div>
+                <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-2xl font-bold text-green-600">{exam.totalMarks}</p>
+                  <p className="text-sm text-gray-600">Total Marks</p>
+                </div>
+                <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-2xl font-bold text-purple-600">{exam.registeredStudents}</p>
+                  <p className="text-sm text-gray-600">Registered Students</p>
+                </div>
+              </div>
 
-            {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Active Exams</p>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">{dashboardData?.activeExams || 0}</p>
-                  </div>
-                  <div className="bg-blue-100 dark:bg-blue-900 p-3 rounded-full">
-                    <Calendar className="text-blue-600 dark:text-blue-400" size={20} />
-                  </div>
-                </div>
-              </div>
-              
-              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Total Evaluators</p>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">{dashboardData?.totalEvaluators || 0}</p>
-                  </div>
-                  <div className="bg-green-100 dark:bg-green-900 p-3 rounded-full">
-                    <Users className="text-green-600 dark:text-green-400" size={20} />
-                  </div>
-                </div>
-              </div>
-              
-              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Pending Approvals</p>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">{dashboardData?.questionPaperStatus?.pending || 0}</p>
-                  </div>
-                  <div className="bg-yellow-100 dark:bg-yellow-900 p-3 rounded-full">
-                    <Clock className="text-yellow-600 dark:text-yellow-400" size={20} />
-                  </div>
-                </div>
-              </div>
-              
-              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Completed Exams</p>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">{dashboardData?.examHealth?.completed || 0}</p>
-                  </div>
-                  <div className="bg-purple-100 dark:bg-purple-900 p-3 rounded-full">
-                    <Award className="text-purple-600 dark:text-purple-400" size={20} />
-                  </div>
-                </div>
-              </div>
-            </div>
+              {/* Question Papers */}
+              <div className="space-y-4">
+                <h4 className="font-semibold text-gray-900 dark:text-white">
+                  Question Papers (Select 1 of 3)
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {exam.questionPapers.map(qp => (
+                    <div
+                      key={qp.id}
+                      className={`p-4 border rounded-lg transition-all ${
+                        qp.isSelected 
+                          ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20' 
+                          : 'border-gray-200 dark:border-gray-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-3">
+                        <h5 className="font-medium">Variant {qp.variant}</h5>
+                        <div className="flex items-center space-x-2">
+                          {qp.isLocked ? (
+                            <Lock className="w-4 h-4 text-red-500" />
+                          ) : (
+                            <Unlock className="w-4 h-4 text-green-500" />
+                          )}
+                          {qp.isSelected && (
+                            <CheckCircle className="w-4 h-4 text-blue-500" />
+                          )}
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-2 text-sm text-gray-600 dark:text-gray-400 mb-4">
+                        <p>Marks: {qp.totalMarks}</p>
+                        <p>Time: {qp.timeLimit} minutes</p>
+                        <p>Created by: {qp.createdBy}</p>
+                        <p>Date: {new Date(qp.createdAt).toLocaleDateString()}</p>
+                      </div>
 
-            {/* Exam Health Dashboard */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-                <div className="flex items-center space-x-3 mb-4">
-                  <div className="bg-gradient-to-r from-blue-500 to-purple-500 p-2 rounded-lg">
-                    <Calendar className="text-white" size={20} />
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Exam Health Status</h3>
+                      <div className="flex space-x-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="btn-secondary flex-1"
+                        >
+                          <Eye className="w-3 h-3 mr-1" />
+                          Preview
+                        </Button>
+                        
+                        {!qp.isLocked && isExamTomorrow(exam.examDate) && (
+                          <Button
+                            size="sm"
+                            onClick={() => handleSelectQuestionPaper(exam.id, qp.id)}
+                            disabled={selectQuestionPaperMutation.isPending}
+                            className={qp.isSelected ? "btn-success" : "btn-primary"}
+                          >
+                            {qp.isSelected ? "Selected" : "Select"}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">Scheduled</span>
-                    <span className="text-sm font-medium text-blue-600 dark:text-blue-400">
-                      {dashboardData?.examHealth?.scheduled || 0}
-                    </span>
-                  </div>
-                  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                    <div 
-                      className="bg-blue-500 h-2 rounded-full" 
-                      style={{ width: `${((dashboardData?.examHealth?.scheduled || 0) / (dashboardData?.activeExams || 1)) * 100}%` }}
-                    ></div>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">Active</span>
-                    <span className="text-sm font-medium text-green-600 dark:text-green-400">
-                      {dashboardData?.examHealth?.active || 0}
-                    </span>
-                  </div>
-                  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                    <div 
-                      className="bg-green-500 h-2 rounded-full" 
-                      style={{ width: `${((dashboardData?.examHealth?.active || 0) / (dashboardData?.activeExams || 1)) * 100}%` }}
-                    ></div>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">Completed</span>
-                    <span className="text-sm font-medium text-purple-600 dark:text-purple-400">
-                      {dashboardData?.examHealth?.completed || 0}
-                    </span>
-                  </div>
-                  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                    <div 
-                      className="bg-purple-500 h-2 rounded-full" 
-                      style={{ width: `${((dashboardData?.examHealth?.completed || 0) / (dashboardData?.activeExams || 1)) * 100}%` }}
-                    ></div>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-                <div className="flex items-center space-x-3 mb-4">
-                  <div className="bg-gradient-to-r from-green-500 to-blue-500 p-2 rounded-lg">
-                    <FileText className="text-white" size={20} />
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Question Paper Status</h3>
-                </div>
-                
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">Pending Review</span>
-                    <span className="text-sm font-medium text-yellow-600 dark:text-yellow-400">
-                      {dashboardData?.questionPaperStatus?.pending || 0}
-                    </span>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">Approved</span>
-                    <span className="text-sm font-medium text-green-600 dark:text-green-400">
-                      {dashboardData?.questionPaperStatus?.approved || 0}
-                    </span>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600 dark:text-gray-400">Rejected</span>
-                    <span className="text-sm font-medium text-red-600 dark:text-red-400">
-                      {dashboardData?.questionPaperStatus?.rejected || 0}
-                    </span>
-                  </div>
-                  
-                  <div className="bg-yellow-50 dark:bg-yellow-900/20 p-3 rounded-lg">
-                    <div className="flex items-center space-x-2">
-                      <AlertTriangle className="text-yellow-600 dark:text-yellow-400" size={16} />
-                      <span className="text-sm text-yellow-800 dark:text-yellow-300">
-                        {dashboardData?.questionPaperStatus?.pending || 0} papers need your review
+
+                {/* Action Buttons */}
+                <div className="flex justify-between items-center pt-4 border-t">
+                  <div className="text-sm text-gray-600 dark:text-gray-400">
+                    {exam.questionPapers.some(qp => qp.isSelected) ? (
+                      <span className="text-green-600 flex items-center">
+                        <CheckCircle className="w-4 h-4 mr-1" />
+                        Question paper selected for this exam
                       </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Actions */}
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Quick Actions</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <button className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors">
-                  <Calendar className="text-blue-600 dark:text-blue-400 mb-2" size={24} />
-                  <div className="text-sm font-medium text-blue-900 dark:text-blue-400">Schedule Exam</div>
-                </button>
-                
-                <button className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg hover:bg-green-100 dark:hover:bg-green-900/30 transition-colors">
-                  <FileText className="text-green-600 dark:text-green-400 mb-2" size={24} />
-                  <div className="text-sm font-medium text-green-900 dark:text-green-400">Review Papers</div>
-                </button>
-                
-                <button className="p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/30 transition-colors">
-                  <Users className="text-purple-600 dark:text-purple-400 mb-2" size={24} />
-                  <div className="text-sm font-medium text-purple-900 dark:text-purple-400">Assign Evaluators</div>
-                </button>
-                
-                <button className="p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg hover:bg-orange-100 dark:hover:bg-orange-900/30 transition-colors">
-                  <Download className="text-orange-600 dark:text-orange-400 mb-2" size={24} />
-                  <div className="text-sm font-medium text-orange-900 dark:text-orange-400">Generate Reports</div>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Examinations Tab */}
-        {activeTab === 'examinations' && (
-          <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Examination Management</h3>
-                <div className="flex space-x-2">
-                  <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                    Schedule New Exam
-                  </button>
-                  <button className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
-                    Bulk Operations
-                  </button>
-                </div>
-              </div>
-              
-              {examinations ? (
-                <div className="space-y-4">
-                  {examinations.map((exam: any) => (
-                    <div key={exam.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <h4 className="font-medium text-gray-900 dark:text-white">{exam.title}</h4>
-                          <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                            <p>Type: {exam.type} | Date: {new Date(exam.examDate).toLocaleDateString()}</p>
-                            <p>Duration: {exam.duration} minutes | Total Marks: {exam.totalMarks}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center space-x-4">
-                          <div className={`px-3 py-1 rounded-full text-sm font-medium ${
-                            exam.status === 'scheduled' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400' :
-                            exam.status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' :
-                            'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400'
-                          }`}>
-                            {exam.status}
-                          </div>
-                          <div className="flex space-x-2">
-                            <button className="p-2 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400">
-                              <Eye size={16} />
-                            </button>
-                            <button className="p-2 text-gray-400 hover:text-green-600 dark:hover:text-green-400">
-                              <Settings size={16} />
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-12">
-                  <Calendar className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                  <p className="text-gray-600 dark:text-gray-400">No examinations found.</p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Question Papers Tab */}
-        {activeTab === 'question-papers' && (
-          <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Question Paper Management</h3>
-                <div className="flex space-x-2">
-                  <button className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
-                    AI Quality Check
-                  </button>
-                  <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                    Bulk Review
-                  </button>
-                </div>
-              </div>
-              
-              <div className="text-center py-12">
-                <FileText className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                <p className="text-gray-600 dark:text-gray-400">Question papers will be displayed here.</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Evaluators Tab */}
-        {activeTab === 'evaluators' && (
-          <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Evaluator Management</h3>
-                <button className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
-                  Add Evaluator
-                </button>
-              </div>
-              
-              {evaluators ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {evaluators.map((evaluator: any) => (
-                    <div key={evaluator.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                      <div className="flex items-center space-x-3 mb-3">
-                        <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
-                          <span className="text-white font-medium">
-                            {evaluator.fullName?.charAt(0) || 'E'}
-                          </span>
-                        </div>
-                        <div>
-                          <h4 className="font-medium text-gray-900 dark:text-white">{evaluator.fullName}</h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">{evaluator.department}</p>
-                        </div>
-                      </div>
-                      <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-                        <p>Email: {evaluator.email}</p>
-                        <p>Status: {evaluator.isActive ? 'Active' : 'Inactive'}</p>
-                        <p>Verified: {evaluator.verificationStatus}</p>
-                      </div>
-                      <div className="mt-4 flex space-x-2">
-                        <button className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-sm">
-                          View Profile
-                        </button>
-                        <button className="text-green-600 hover:text-green-800 dark:text-green-400 dark:hover:text-green-300 text-sm">
-                          Assign Tasks
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-12">
-                  <Users className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                  <p className="text-gray-600 dark:text-gray-400">No evaluators found.</p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Analytics Tab */}
-        {activeTab === 'analytics' && (
-          <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <div className="flex items-center space-x-3 mb-6">
-                <div className="bg-gradient-to-r from-blue-500 to-purple-500 p-3 rounded-lg">
-                  <Brain className="text-white" size={24} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">AI-Powered Examination Analytics</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Advanced insights for examination management</p>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-blue-900 dark:text-blue-400 mb-2">Examination Performance</h4>
-                    <p className="text-sm text-blue-800 dark:text-blue-300">
-                      92% of scheduled examinations completed successfully with average difficulty rating of 7.2/10.
-                    </p>
+                    ) : (
+                      <span className="text-orange-600 flex items-center">
+                        <Clock className="w-4 h-4 mr-1" />
+                        Question paper selection pending
+                      </span>
+                    )}
                   </div>
                   
-                  <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-green-900 dark:text-green-400 mb-2">Question Paper Quality</h4>
-                    <p className="text-sm text-green-800 dark:text-green-300">
-                      AI analysis shows 95% compliance with Bloom's taxonomy and 98% uniqueness across all papers.
-                    </p>
-                  </div>
-                  
-                  <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-purple-900 dark:text-purple-400 mb-2">Evaluator Performance</h4>
-                    <p className="text-sm text-purple-800 dark:text-purple-300">
-                      Average evaluation time: 15 minutes per script with 94% consistency score across evaluators.
-                    </p>
-                  </div>
-                </div>
-                
-                <div className="space-y-4">
-                  <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-yellow-900 dark:text-yellow-400 mb-2">Proctoring Insights</h4>
-                    <p className="text-sm text-yellow-800 dark:text-yellow-300">
-                      AI proctoring detected 3% suspicious activities with 99.2% accuracy in identity verification.
-                    </p>
-                  </div>
-                  
-                  <div className="bg-indigo-50 dark:bg-indigo-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-indigo-900 dark:text-indigo-400 mb-2">System Efficiency</h4>
-                    <p className="text-sm text-indigo-800 dark:text-indigo-300">
-                      65% reduction in manual workload through AI automation and 40% faster result processing.
-                    </p>
-                  </div>
-                  
-                  <div className="bg-pink-50 dark:bg-pink-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-pink-900 dark:text-pink-400 mb-2">Recommendations</h4>
-                    <p className="text-sm text-pink-800 dark:text-pink-300">
-                      Consider implementing adaptive question difficulty and expanding AI evaluation for subjective answers.
-                    </p>
+                  <div className="flex space-x-3">
+                    <Button
+                      variant="outline"
+                      onClick={() => generateHallTicketsMutation.mutate(exam.id)}
+                      disabled={!exam.questionPapers.some(qp => qp.isSelected) || generateHallTicketsMutation.isPending}
+                      className="btn-secondary"
+                    >
+                      <Award className="w-4 h-4 mr-2" />
+                      Generate Hall Tickets
+                    </Button>
+                    
+                    <Button variant="outline" className="btn-secondary">
+                      <BarChart3 className="w-4 h-4 mr-2" />
+                      View Analytics
+                    </Button>
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
-        )}
+            </CardContent>
+          </Card>
+        ))}
       </div>
+
+      {exams.length === 0 && (
+        <Card className="card">
+          <CardContent className="p-8 text-center">
+            <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+              No examinations found
+            </h3>
+            <p className="text-gray-500">
+              Examinations will appear here once they are scheduled.
+            </p>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

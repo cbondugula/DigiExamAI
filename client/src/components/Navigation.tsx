@@ -14,13 +14,30 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 
-const navigationItems = [
-  { name: 'Dashboard', href: '/dashboard', icon: Home },
-  { name: 'Exam Center', href: '/exam-center', icon: Monitor },
-  { name: 'Results', href: '/results', icon: Trophy },
-  { name: 'Documents', href: '/documents', icon: FileText },
-  { name: 'Settings', href: '/settings', icon: Settings },
-];
+const getNavigationItems = (userRole: string) => {
+  const baseItems = [
+    { name: 'Dashboard', href: '/dashboard', icon: Home },
+  ];
+
+  // Add role-specific dashboards
+  if (userRole === 'dean') {
+    baseItems.push({ name: 'Dean Dashboard', href: '/dean-dashboard', icon: User });
+  }
+  if (userRole === 'coe') {
+    baseItems.push({ name: 'CoE Dashboard', href: '/coe-dashboard', icon: FileText });
+  }
+  if (userRole === 'evaluator') {
+    baseItems.push({ name: 'Evaluator Dashboard', href: '/evaluator-dashboard', icon: Trophy });
+  }
+
+  return [
+    ...baseItems,
+    { name: 'Exam Center', href: '/exam-center', icon: Monitor },
+    { name: 'Results', href: '/results', icon: Trophy },
+    { name: 'Documents', href: '/documents', icon: FileText },
+    { name: 'Settings', href: '/settings', icon: Settings },
+  ];
+};
 
 export function Navigation() {
   const [location] = useLocation();
@@ -75,7 +92,7 @@ export function Navigation() {
 
         {/* Navigation Links */}
         <nav className="p-4 space-y-2">
-          {navigationItems.map((item) => {
+          {getNavigationItems(user?.role || 'student').map((item) => {
             const isActive = location === item.href || 
               (item.href === '/dashboard' && (location === '/' || location === '/dashboard'));
             const Icon = item.icon;

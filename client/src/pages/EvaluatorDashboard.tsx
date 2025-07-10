@@ -1,404 +1,361 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '../lib/auth';
+import React, { useState } from 'react';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { apiRequest, queryClient } from '@/lib/queryClient';
 import { 
   FileText, 
-  CheckCircle, 
   Clock, 
-  Brain, 
-  TrendingUp, 
-  Award, 
-  AlertCircle, 
-  Users, 
+  CheckCircle, 
+  Eye, 
+  Timer,
+  Users,
   BarChart3,
-  Eye,
-  Edit,
-  Save
+  AlertTriangle,
+  Brain,
+  Camera,
+  Shield
 } from 'lucide-react';
 
-export default function EvaluatorDashboard() {
-  const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('overview');
+interface EvaluationAssignment {
+  id: number;
+  examTitle: string;
+  subject: string;
+  program: string;
+  totalScripts: number;
+  evaluatedScripts: number;
+  pendingScripts: number;
+  deadline: string;
+  status: 'pending' | 'in_progress' | 'completed';
+  evaluationType: 'single' | 'dual';
+  minTimePerScript: number;
+}
 
-  // Fetch evaluator data
-  const { data: evaluations, isLoading } = useQuery({
-    queryKey: ['/api/evaluations'],
-    enabled: !!user,
+interface AnswerScript {
+  id: number;
+  studentRollNumber: string;
+  studentName: string;
+  submissionTime: string;
+  status: 'pending' | 'evaluated' | 'reviewing';
+  aiSuggestedMarks?: number;
+  aiConfidence?: number;
+  marksAwarded?: number;
+  evaluationTime?: string;
+}
+
+export function EvaluatorDashboard() {
+  const [selectedAssignment, setSelectedAssignment] = useState<number | null>(null);
+  const [biometricVerified, setBiometricVerified] = useState(true); // Simulated
+
+  // Fetch evaluation assignments
+  const { data: assignmentsData, isLoading } = useQuery({
+    queryKey: ['/api/evaluator/assignments'],
+    retry: 3,
   });
 
-  // Fetch answer scripts assigned to evaluator
-  const { data: answerScripts } = useQuery({
-    queryKey: ['/api/answer-scripts'],
-    enabled: !!user,
+  // Fetch scripts for selected assignment
+  const { data: scriptsData } = useQuery({
+    queryKey: ['/api/evaluator/scripts', selectedAssignment],
+    enabled: !!selectedAssignment,
   });
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading Evaluator Dashboard...</p>
-        </div>
-      </div>
-    );
-  }
+  // Start evaluation session mutation
+  const startEvaluationMutation = useMutation({
+    mutationFn: async (assignmentId: number) => {
+      return apiRequest('/api/evaluator/start-session', {
+        method: 'POST',
+        body: { assignmentId }
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/evaluator/assignments'] });
+    }
+  });
+
+  const assignments: EvaluationAssignment[] = assignmentsData?.assignments || [];
+  const scripts: AnswerScript[] = scriptsData?.scripts || [];
+  const stats = assignmentsData?.stats || {
+    totalAssignments: 0,
+    completedAssignments: 0,
+    pendingAssignments: 0,
+    totalScriptsEvaluated: 0,
+    averageTimePerScript: 0
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'completed': return <Badge className="badge-success">Completed</Badge>;
+      case 'in_progress': return <Badge className="badge-warning">In Progress</Badge>;
+      case 'pending': return <Badge className="badge-info">Pending</Badge>;
+      default: return <Badge className="badge-info">Unknown</Badge>;
+    }
+  };
+
+  const getEvaluationTypeBadge = (type: string) => {
+    return type === 'dual' 
+      ? <Badge className="badge-info">Dual Evaluation</Badge>
+      : <Badge className="badge-warning">Single Evaluation</Badge>;
+  };
+
+  const getDaysRemaining = (deadline: string) => {
+    const now = new Date();
+    const deadlineDate = new Date(deadline);
+    const diffTime = deadlineDate.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays;
+  };
+
+  const isDeadlineNear = (deadline: string) => {
+    return getDaysRemaining(deadline) <= 2;
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="space-y-6 p-6">
       {/* Header */}
-      <header className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-4">
-              <div className="bg-amber-100 dark:bg-amber-900 p-2 rounded-lg">
-                <Edit className="text-amber-600 dark:text-amber-400" size={24} />
-              </div>
-              <div>
-                <h1 className="text-xl font-semibold text-gray-900 dark:text-white">Evaluator Dashboard</h1>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Answer Script Evaluation Portal</p>
-              </div>
-            </div>
-            
-            <div className="flex items-center space-x-3">
-              <div className="text-right">
-                <div className="text-sm font-medium text-gray-900 dark:text-white">{user?.fullName}</div>
-                <div className="text-xs text-gray-600 dark:text-gray-400">{user?.department}</div>
-              </div>
-              <div className="w-8 h-8 bg-amber-500 rounded-full flex items-center justify-center">
-                <Edit className="text-white" size={16} />
-              </div>
-            </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+            Evaluator Dashboard
+          </h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-2">
+            Answer Script Evaluation & AI-Assisted Scoring
+          </p>
+        </div>
+        
+        {/* Biometric Verification Status */}
+        <div className="flex items-center space-x-4">
+          <div className={`flex items-center space-x-2 px-3 py-2 rounded-lg ${
+            biometricVerified 
+              ? 'bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400'
+              : 'bg-red-100 text-red-700 dark:bg-red-900/20 dark:text-red-400'
+          }`}>
+            <Shield className="w-4 h-4" />
+            <span className="text-sm font-medium">
+              {biometricVerified ? 'Verified' : 'Verification Required'}
+            </span>
           </div>
+          
+          <Button variant="outline" className="btn-secondary">
+            <Camera className="w-4 h-4 mr-2" />
+            Re-verify
+          </Button>
         </div>
-      </header>
+      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Navigation Tabs */}
-        <div className="border-b border-gray-200 dark:border-gray-700 mb-8">
-          <nav className="flex space-x-8">
-            {[
-              { id: 'overview', label: 'Overview', icon: TrendingUp },
-              { id: 'evaluations', label: 'My Evaluations', icon: FileText },
-              { id: 'scripts', label: 'Answer Scripts', icon: CheckCircle },
-              { id: 'performance', label: 'Performance', icon: BarChart3 },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === tab.id
-                    ? 'border-amber-500 text-amber-600 dark:text-amber-400'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300'
-                }`}
-              >
-                <tab.icon size={16} />
-                <span>{tab.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <Card className="card">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Assignments</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.totalAssignments}</p>
+              </div>
+              <FileText className="w-8 h-8 text-blue-600" />
+            </div>
+          </CardContent>
+        </Card>
 
-        {/* Overview Tab */}
-        {activeTab === 'overview' && (
-          <div className="space-y-6">
-            {/* Welcome Section */}
-            <div className="bg-gradient-to-r from-amber-600 to-amber-700 rounded-xl p-6 text-white">
+        <Card className="card">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Scripts Evaluated</p>
+                <p className="text-2xl font-bold text-green-600">{stats.totalScriptsEvaluated}</p>
+              </div>
+              <CheckCircle className="w-8 h-8 text-green-600" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="card">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Pending Assignments</p>
+                <p className="text-2xl font-bold text-orange-600">{stats.pendingAssignments}</p>
+              </div>
+              <Clock className="w-8 h-8 text-orange-600" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="card">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Avg Time/Script</p>
+                <p className="text-2xl font-bold text-purple-600">{stats.averageTimePerScript} min</p>
+              </div>
+              <Timer className="w-8 h-8 text-purple-600" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Biometric Verification Alert */}
+      {!biometricVerified && (
+        <Alert className="border-red-200 bg-red-50">
+          <Shield className="h-4 w-4 text-red-600" />
+          <AlertDescription className="text-red-700">
+            Biometric verification required before starting evaluation. Please complete facial recognition and webcam verification.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Evaluation Assignments */}
+      <div className="space-y-6">
+        {assignments.map(assignment => (
+          <Card key={assignment.id} className="card">
+            <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-2xl font-bold mb-2">Welcome, {user?.fullName}</h2>
-                  <p className="text-amber-100 mb-4">
-                    Department: {user?.department} | Role: Evaluator
+                  <CardTitle className="text-lg">{assignment.examTitle}</CardTitle>
+                  <p className="text-gray-600 dark:text-gray-400">
+                    {assignment.subject} • {assignment.program}
                   </p>
-                  <div className="flex items-center space-x-4">
-                    <div className="flex items-center space-x-2">
-                      <Brain className="text-blue-300" size={20} />
-                      <span className="text-sm">AI-Assisted Evaluation</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <CheckCircle className="text-green-300" size={20} />
-                      <span className="text-sm">Quality Assurance</span>
-                    </div>
-                  </div>
                 </div>
-                <div className="text-right">
-                  <div className="bg-white bg-opacity-20 backdrop-blur-sm rounded-lg p-4">
-                    <div className="text-sm text-amber-100">Evaluation Score</div>
-                    <div className="text-lg font-semibold">94.5%</div>
-                  </div>
+                <div className="flex items-center space-x-3">
+                  {getStatusBadge(assignment.status)}
+                  {getEvaluationTypeBadge(assignment.evaluationType)}
+                  {isDeadlineNear(assignment.deadline) && (
+                    <Badge className="badge-danger animate-pulse">
+                      {getDaysRemaining(assignment.deadline)} days left
+                    </Badge>
+                  )}
                 </div>
               </div>
-            </div>
+            </CardHeader>
+            <CardContent>
+              {/* Progress Bar */}
+              <div className="mb-6">
+                <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400 mb-2">
+                  <span>Progress: {assignment.evaluatedScripts}/{assignment.totalScripts} scripts</span>
+                  <span>{Math.round((assignment.evaluatedScripts / assignment.totalScripts) * 100)}% complete</span>
+                </div>
+                <div className="w-full bg-gray-200 rounded-full h-2">
+                  <div 
+                    className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${(assignment.evaluatedScripts / assignment.totalScripts) * 100}%` }}
+                  />
+                </div>
+              </div>
 
-            {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Scripts Evaluated</p>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">{evaluations?.length || 0}</p>
-                  </div>
-                  <div className="bg-blue-100 dark:bg-blue-900 p-3 rounded-full">
-                    <FileText className="text-blue-600 dark:text-blue-400" size={20} />
-                  </div>
+              {/* Statistics Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-2xl font-bold text-blue-600">{assignment.totalScripts}</p>
+                  <p className="text-sm text-gray-600">Total Scripts</p>
+                </div>
+                <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-2xl font-bold text-green-600">{assignment.evaluatedScripts}</p>
+                  <p className="text-sm text-gray-600">Evaluated</p>
+                </div>
+                <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-2xl font-bold text-orange-600">{assignment.pendingScripts}</p>
+                  <p className="text-sm text-gray-600">Pending</p>
+                </div>
+                <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <p className="text-2xl font-bold text-purple-600">{assignment.minTimePerScript}</p>
+                  <p className="text-sm text-gray-600">Min Minutes/Script</p>
                 </div>
               </div>
-              
-              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Pending Scripts</p>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">{answerScripts?.length || 0}</p>
-                  </div>
-                  <div className="bg-yellow-100 dark:bg-yellow-900 p-3 rounded-full">
-                    <Clock className="text-yellow-600 dark:text-yellow-400" size={20} />
-                  </div>
-                </div>
-              </div>
-              
-              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Avg. Time/Script</p>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">12 min</p>
-                  </div>
-                  <div className="bg-green-100 dark:bg-green-900 p-3 rounded-full">
-                    <TrendingUp className="text-green-600 dark:text-green-400" size={20} />
-                  </div>
-                </div>
-              </div>
-              
-              <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Quality Score</p>
-                    <p className="text-2xl font-bold text-gray-900 dark:text-white">94.5%</p>
-                  </div>
-                  <div className="bg-purple-100 dark:bg-purple-900 p-3 rounded-full">
-                    <Award className="text-purple-600 dark:text-purple-400" size={20} />
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            {/* AI Assistant Panel */}
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <div className="flex items-center space-x-3 mb-4">
-                <div className="bg-gradient-to-r from-purple-500 to-pink-500 p-2 rounded-lg">
-                  <Brain className="text-white" size={20} />
-                </div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">AI Evaluation Assistant</h3>
-              </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-blue-900 dark:text-blue-400 mb-2">Today's Suggestions</h4>
-                    <p className="text-sm text-blue-800 dark:text-blue-300">
-                      3 scripts show exceptional quality. Consider reviewing for academic excellence awards.
-                    </p>
+              {/* Key Information */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div className="space-y-2">
+                  <h4 className="font-semibold text-gray-900 dark:text-white">Evaluation Details</h4>
+                  <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                    <p>• Evaluation Type: {assignment.evaluationType === 'dual' ? 'Dual Evaluator (MBBS/BDS)' : 'Single Evaluator'}</p>
+                    <p>• Minimum Time: {assignment.minTimePerScript} minutes per script</p>
+                    <p>• AI Assistance: Available for scoring comparison</p>
+                    <p>• Question-wise marking required</p>
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-semibold text-gray-900 dark:text-white">Deadline Information</h4>
+                  <div className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                    <p>• Evaluation Deadline: {new Date(assignment.deadline).toLocaleDateString()}</p>
+                    <p>• Days Remaining: {getDaysRemaining(assignment.deadline)} days</p>
+                    <p>• Result Publication: Within 14 days post-exam</p>
+                    <p>• Digital submission required</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex justify-between items-center pt-4 border-t">
+                <div className="text-sm text-gray-600 dark:text-gray-400">
+                  {assignment.status === 'completed' ? (
+                    <span className="text-green-600 flex items-center">
+                      <CheckCircle className="w-4 h-4 mr-1" />
+                      Evaluation completed
+                    </span>
+                  ) : (
+                    <span className="text-orange-600 flex items-center">
+                      <Clock className="w-4 h-4 mr-1" />
+                      {assignment.pendingScripts} scripts pending evaluation
+                    </span>
+                  )}
+                </div>
+                
+                <div className="flex space-x-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => setSelectedAssignment(assignment.id)}
+                    className="btn-secondary"
+                  >
+                    <Eye className="w-4 h-4 mr-2" />
+                    View Scripts
+                  </Button>
                   
-                  <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-yellow-900 dark:text-yellow-400 mb-2">Attention Required</h4>
-                    <p className="text-sm text-yellow-800 dark:text-yellow-300">
-                      2 scripts detected with potential plagiarism. AI confidence: 92%
-                    </p>
-                  </div>
-                </div>
-                
-                <div className="space-y-4">
-                  <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-green-900 dark:text-green-400 mb-2">Evaluation Insights</h4>
-                    <p className="text-sm text-green-800 dark:text-green-300">
-                      Your grading consistency is 96% - excellent! Students appreciate your detailed feedback.
-                    </p>
-                  </div>
+                  {assignment.status !== 'completed' && biometricVerified && (
+                    <Button
+                      onClick={() => startEvaluationMutation.mutate(assignment.id)}
+                      disabled={startEvaluationMutation.isPending}
+                      className="btn-primary"
+                    >
+                      <Brain className="w-4 h-4 mr-2" />
+                      Start Evaluation
+                    </Button>
+                  )}
                   
-                  <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-purple-900 dark:text-purple-400 mb-2">Time Management</h4>
-                    <p className="text-sm text-purple-800 dark:text-purple-300">
-                      Optimal evaluation time: 10-15 minutes per script. You're within ideal range.
-                    </p>
-                  </div>
+                  <Button variant="outline" className="btn-secondary">
+                    <BarChart3 className="w-4 h-4 mr-2" />
+                    AI Insights
+                  </Button>
                 </div>
               </div>
-            </div>
 
-            {/* Recent Activity */}
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Recent Activity</h3>
-              <div className="space-y-4">
-                <div className="flex items-center space-x-3 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                  <div className="bg-green-500 p-1 rounded-full">
-                    <CheckCircle className="text-white" size={16} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">Evaluation Completed</p>
-                    <p className="text-xs text-gray-600 dark:text-gray-400">Data Structures - Roll No: CS2021001</p>
-                  </div>
-                  <div className="text-xs text-gray-500 dark:text-gray-500">2 hours ago</div>
-                </div>
-                
-                <div className="flex items-center space-x-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                  <div className="bg-blue-500 p-1 rounded-full">
-                    <Brain className="text-white" size={16} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">AI Suggestion Applied</p>
-                    <p className="text-xs text-gray-600 dark:text-gray-400">Marks adjusted based on AI recommendation</p>
-                  </div>
-                  <div className="text-xs text-gray-500 dark:text-gray-500">4 hours ago</div>
-                </div>
-                
-                <div className="flex items-center space-x-3 p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
-                  <div className="bg-yellow-500 p-1 rounded-full">
-                    <AlertCircle className="text-white" size={16} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">Plagiarism Alert</p>
-                    <p className="text-xs text-gray-600 dark:text-gray-400">Potential plagiarism detected in script #237</p>
-                  </div>
-                  <div className="text-xs text-gray-500 dark:text-gray-500">1 day ago</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Evaluations Tab */}
-        {activeTab === 'evaluations' && (
-          <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">My Evaluations</h3>
-              
-              {evaluations && evaluations.length > 0 ? (
-                <div className="space-y-4">
-                  {evaluations.map((evaluation: any) => (
-                    <div key={evaluation.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h4 className="font-medium text-gray-900 dark:text-white">
-                            Answer Script #{evaluation.answerScriptId}
-                          </h4>
-                          <p className="text-sm text-gray-600 dark:text-gray-400">
-                            Marks Awarded: {evaluation.marksAwarded} | 
-                            AI Suggested: {evaluation.aiSuggestedMarks} | 
-                            Confidence: {evaluation.aiConfidenceScore}
-                          </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-500">
-                            Evaluated on: {new Date(evaluation.evaluationTime).toLocaleString()}
-                          </p>
-                        </div>
-                        <div className="flex items-center space-x-4">
-                          <div className={`px-3 py-1 rounded-full text-sm font-medium ${
-                            evaluation.isFinalized 
-                              ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' 
-                              : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400'
-                          }`}>
-                            {evaluation.isFinalized ? 'Finalized' : 'Draft'}
-                          </div>
-                          <button className="p-2 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400">
-                            <Eye size={16} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-12">
-                  <FileText className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                  <p className="text-gray-600 dark:text-gray-400">No evaluations completed yet.</p>
-                </div>
+              {/* AI Assistance Notice */}
+              {assignment.status === 'in_progress' && (
+                <Alert className="mt-4 border-blue-200 bg-blue-50">
+                  <Brain className="h-4 w-4 text-blue-600" />
+                  <AlertDescription className="text-blue-700">
+                    AI scoring assistance is available for this assignment. Compare your evaluation with AI suggestions for improved accuracy.
+                  </AlertDescription>
+                </Alert>
               )}
-            </div>
-          </div>
-        )}
-
-        {/* Answer Scripts Tab */}
-        {activeTab === 'scripts' && (
-          <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Answer Scripts to Evaluate</h3>
-                <button className="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors">
-                  Start Evaluation
-                </button>
-              </div>
-              
-              <div className="text-center py-12">
-                <CheckCircle className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                <p className="text-gray-600 dark:text-gray-400">Answer scripts will be displayed here.</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Performance Tab */}
-        {activeTab === 'performance' && (
-          <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-              <div className="flex items-center space-x-3 mb-6">
-                <div className="bg-gradient-to-r from-blue-500 to-purple-500 p-3 rounded-lg">
-                  <BarChart3 className="text-white" size={24} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Performance Analytics</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Your evaluation performance metrics</p>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-blue-900 dark:text-blue-400 mb-2">Evaluation Speed</h4>
-                    <p className="text-sm text-blue-800 dark:text-blue-300">
-                      Average time per script: 12 minutes (20% faster than department average)
-                    </p>
-                  </div>
-                  
-                  <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-green-900 dark:text-green-400 mb-2">Consistency Score</h4>
-                    <p className="text-sm text-green-800 dark:text-green-300">
-                      96% consistency in grading patterns - excellent reliability
-                    </p>
-                  </div>
-                  
-                  <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-purple-900 dark:text-purple-400 mb-2">Quality Score</h4>
-                    <p className="text-sm text-purple-800 dark:text-purple-300">
-                      94.5% quality rating based on detailed feedback and accurate marking
-                    </p>
-                  </div>
-                </div>
-                
-                <div className="space-y-4">
-                  <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-yellow-900 dark:text-yellow-400 mb-2">AI Alignment</h4>
-                    <p className="text-sm text-yellow-800 dark:text-yellow-300">
-                      89% alignment with AI suggestions - optimal human-AI collaboration
-                    </p>
-                  </div>
-                  
-                  <div className="bg-indigo-50 dark:bg-indigo-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-indigo-900 dark:text-indigo-400 mb-2">Student Feedback</h4>
-                    <p className="text-sm text-indigo-800 dark:text-indigo-300">
-                      4.8/5 rating from students for feedback quality and fairness
-                    </p>
-                  </div>
-                  
-                  <div className="bg-pink-50 dark:bg-pink-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-pink-900 dark:text-pink-400 mb-2">Improvement Areas</h4>
-                    <p className="text-sm text-pink-800 dark:text-pink-300">
-                      Consider more detailed feedback for subjective questions
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+            </CardContent>
+          </Card>
+        ))}
       </div>
+
+      {assignments.length === 0 && (
+        <Card className="card">
+          <CardContent className="p-8 text-center">
+            <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+              No evaluation assignments
+            </h3>
+            <p className="text-gray-500">
+              Evaluation assignments will appear here when examinations are completed.
+            </p>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
