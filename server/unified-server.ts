@@ -1,82 +1,88 @@
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
+import { createServer } from 'http';
+import { WebSocketServer, WebSocket } from 'ws';
+import { setupRoutes } from './routes';
+import { setupSampleData } from './sampleData';
 import dotenv from 'dotenv';
-import { setupRoutes } from './routes-simple';
 
+// Load environment variables
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 3000;
-
-// Trust proxy for Replit
-app.set('trust proxy', 1);
+const httpServer = createServer(app);
+const port = process.env.PORT || 3000;
 
 // Middleware
-app.use(cors({
-  origin: true,
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
-}));
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(cors());
+app.use(express.json());
 
-// Security headers
-app.use((req, res, next) => {
-  res.header('X-Content-Type-Options', 'nosniff');
-  res.header('X-Frame-Options', 'DENY');
-  res.header('X-XSS-Protection', '1; mode=block');
-  next();
-});
+// Serve static files from React build
+const clientDistPath = path.join(__dirname, '../client/dist');
+app.use(express.static(clientDistPath));
 
-// API routes
-setupRoutes(app);
+// WebSocket setup for real-time features
+const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 
-// Serve static files from client build directory
-const clientBuildPath = path.join(__dirname, '../client/dist');
-app.use(express.static(clientBuildPath));
+// Store connected clients for broadcasting
+const clients = new Map();
 
-// Handle React routing - serve index.html for all non-API routes
-app.get('*', (req, res) => {
-  if (req.path.startsWith('/api/')) {
-    return res.status(404).json({ error: 'API endpoint not found' });
-  }
+wss.on('connection', (ws, req) => {
+  const clientId = Date.now().toString();
+  clients.set(clientId, ws);
   
-  const indexPath = path.join(clientBuildPath, 'index.html');
-  res.sendFile(indexPath, (err) => {
-    if (err) {
-      console.error('Error serving index.html:', err);
-      res.status(500).send('Internal Server Error');
+  ws.on('message', (message) => {
+    try {
+      const data = JSON.parse(message.toString());
+      // Handle different message types
+      if (data.type === 'authenticate') {
+        // Handle authentication
+        ws.send(JSON.stringify({ type: 'authenticated', clientId }));
+      }
+    } catch (error) {
+      console.error('WebSocket message error:', error);
     }
   });
-});
-
-// Global error handler
-app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
-  console.error('Global error handler:', err);
-  res.status(500).json({ error: 'Internal server error' });
-});
-
-const server = app.listen(PORT, '0.0.0.0', () => {
-  console.log('🚀 Digital Examination Platform - Unified Server');
-  console.log(`✓ Server running on port ${PORT}`);
-  console.log(`✓ API available at: http://localhost:${PORT}/api`);
-  console.log(`✓ React App: http://localhost:${PORT}`);
-  console.log('✓ Test accounts: admin/admin123, student1/admin123, faculty1/admin123');
-});
-
-// Handle graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('SIGTERM received, shutting down gracefully');
-  server.close(() => {
-    console.log('Process terminated');
+  
+  ws.on('close', () => {
+    clients.delete(clientId);
   });
 });
 
-process.on('SIGINT', () => {
-  console.log('SIGINT received, shutting down gracefully');
-  server.close(() => {
-    console.log('Process terminated');
+// Broadcast function for real-time updates
+export const broadcast = (message: any) => {
+  const messageStr = JSON.stringify(message);
+  clients.forEach((ws) => {
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(messageStr);
+    }
   });
+};
+
+// Setup API routes
+setupRoutes(app);
+
+// Serve React app for all non-API routes (SPA fallback)
+app.get('*', (req, res) => {
+  if (!req.path.startsWith('/api')) {
+    res.sendFile(path.join(clientDistPath, 'index.html'));
+  }
 });
+
+// Initialize sample data
+setupSampleData().then(() => {
+  console.log('✓ Sample data initialized successfully');
+}).catch((error) => {
+  console.error('✗ Failed to initialize sample data:', error);
+});
+
+// Start server
+httpServer.listen(port, '0.0.0.0', () => {
+  console.log(`🚀 Medical Examination Platform running on port ${port}`);
+  console.log(`📊 Dashboard: http://localhost:${port}`);
+  console.log(`🔌 WebSocket: ws://localhost:${port}/ws`);
+  console.log(`🏥 Medical Education Management System Ready`);
+});
+
+export default app;

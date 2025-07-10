@@ -69,7 +69,7 @@ Database → Backend API → Frontend Components → User Interface
 - Authentication: JWT-based with role management
 - Test Users: admin/admin123, student1/admin123, faculty1/admin123
 
-**Production**: Deployed and operational on Replit. Comprehensive examination platform with all role-based dashboards functional. React application successfully built and served with complete examination lifecycle API integration. All three major dashboards (Dean, CoE, Evaluator) implemented and tested.
+**Production**: Deployed and operational on Replit. Comprehensive examination platform with all role-based dashboards functional. React application successfully built and served with complete examination lifecycle API integration. All three major dashboards (Dean, CoE, Evaluator) implemented and tested. Backend-frontend connection verified and working with Express server on port 3000 serving React components and API endpoints.
 
 ## Comprehensive Requirements Implementation
 
