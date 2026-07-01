@@ -8,14 +8,6 @@ const PORT = process.env.PORT || 3000;
 // Trust proxy for HTTPS connections through Replit's reverse proxy
 app.set('trust proxy', true);
 
-// Force HTTPS redirect
-app.use((req, res, next) => {
-  if (req.header('x-forwarded-proto') !== 'https' && process.env.REPLIT_DOMAINS) {
-    return res.redirect(`https://${req.get('host')}${req.url}`);
-  }
-  next();
-});
-
 // Essential middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
